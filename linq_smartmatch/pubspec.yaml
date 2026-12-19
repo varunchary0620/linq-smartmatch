@@ -1,0 +1,11 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+workspace:
+  - linq_smartmatch_client
+  - linq_smartmatch_server
+  - linq_smartmatch_flutter
+
