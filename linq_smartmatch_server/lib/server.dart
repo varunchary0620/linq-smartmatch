@@ -25,10 +25,10 @@ void run(List<String> args) async {
     identityProviderBuilders: [
       if (pod.runMode == 'development' || pod.runMode == 'test')
         EmailIdpConfigFromPasswords(
-          // Local development has no mail provider. Keep Serverpod's normal
-          // random OTP generation, expiry, and attempt limits, but write codes
-          // to the local server log so the full verification flow is testable.
-          // Never use this delivery callback outside local/test run modes.
+          // Development/test deliberately do not send mail. Serverpod still
+          // generates cryptographically random OTPs and enforces expiry and
+          // attempt limits; these callbacks provide a local delivery channel.
+          // Never use these callbacks outside local/test run modes.
           sendOtpLoginVerificationCode:
               (
                 session, {
@@ -38,7 +38,7 @@ void run(List<String> args) async {
                 required transaction,
               }) {
                 session.log(
-                  'DEV ONLY — login OTP for $email: $verificationCode '
+                  'DEV ONLY OTP — login email=$email code=$verificationCode '
                   '(valid for 15 minutes)',
                 );
               },
@@ -51,7 +51,7 @@ void run(List<String> args) async {
                 required transaction,
               }) {
                 session.log(
-                  'DEV ONLY — registration code for $email: $verificationCode '
+                  'DEV ONLY OTP — registration email=$email code=$verificationCode '
                   '(valid for 15 minutes)',
                 );
               },
@@ -64,7 +64,7 @@ void run(List<String> args) async {
                 required transaction,
               }) {
                 session.log(
-                  'DEV ONLY — password reset code for $email: $verificationCode '
+                  'DEV ONLY OTP — password-reset email=$email code=$verificationCode '
                   '(valid for 15 minutes)',
                 );
               },

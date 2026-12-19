@@ -38,13 +38,22 @@ codes to the local server log instead of sending email. To test sign-in:
 
 1. Keep the Serverpod runner running and request a code in the Flutter app.
 2. In PowerShell, from `linq_smartmatch_server`, run
-   `Get-Content .dart_tool\serverpod\runner.log -Wait | Select-String "DEV ONLY"`.
+    `Get-Content .dart_tool\serverpod\runner.log -Wait | Select-String "DEV ONLY OTP"`.
 3. Enter the newest code shown in that terminal. Codes expire after 15 minutes
-   and remain subject to Serverpod's normal attempt limits. Do not share them.
+and remain subject to Serverpod's normal attempt limits. Do not share them.
+
+If the runner log is not present, use the terminal where `serverpod start` is
+running; the same `DEV ONLY OTP` line is printed there. Use any test email
+address you control locally—the address is only an identifier in development,
+and no real email is sent.
 
 This log delivery is enabled only in `development` and `test` run modes.
-Staging and production use Serverpod Cloud email delivery; configure any
-custom provider through deployment secrets, never a development callback.
+Staging and production use `ServerpodCloudEmailIdpConfig`, which requires the
+Serverpod Cloud email/deployment configuration. Configure production secrets
+through Serverpod Cloud or the deployment secret manager; never enable the
+development callbacks, commit `config/passwords.yaml`, or use a fixed OTP.
+Required local secret names are documented in
+`linq_smartmatch_server/config/passwords.yaml.example`.
 After sign-in, create a request and use **Add demo riders** to populate the
 sample candidate pool. Demo seeding is disabled in production.
 
