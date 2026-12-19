@@ -43,6 +43,18 @@ const _places = <_Place>[
   _Place('Moosapet', 17.4640, 78.4260),
 ];
 
+String _demoPhoneFor(String name) {
+  const numbers = <String, String>{
+    'Kiran': '+91 90000 00001',
+    'Meera': '+91 90000 00002',
+    'Arjun': '+91 90000 00003',
+    'Sana': '+91 90000 00004',
+    'Vikram': '+91 90000 00005',
+    'Neha': '+91 90000 00006',
+  };
+  return numbers[name] ?? '+91 90000 00099';
+}
+
 List<RideRequest> _demoRiders() {
   final departure = DateTime.now().toUtc().add(const Duration(hours: 2));
   const destinationLat = 17.4401;
@@ -458,6 +470,68 @@ class _MatchScreenState extends State<MatchScreen> {
             : 'The match ended. Here are your next best options.';
       });
     });
+  }
+
+  Future<void> _openMessage(String name) async {
+    final controller = TextEditingController(
+      text: 'Hi $name, I’m ready to coordinate our pickup.',
+    );
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Message $name'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Demo contact · ${_demoPhoneFor(name)}',
+              style: const TextStyle(
+                color: Color(0xFF146B58),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Your message',
+                alignLabelWithHint: true,
+                hintText: 'Write a pickup or timing message',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'This demo prepares the message locally; it does not send SMS '
+              'or WhatsApp messages.',
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.send_rounded, size: 17),
+            label: const Text('Save message'),
+          ),
+        ],
+      ),
+    );
+    final message = controller.text.trim();
+    controller.dispose();
+    if (send == true && mounted) {
+      setState(
+        () => _notice = message.isEmpty
+            ? 'Message was empty.'
+            : 'Message prepared for $name. Add a secure messaging service to deliver it.',
+      );
+    }
   }
 
   List<MatchResult> _localMatches(RideRequest request) {
@@ -992,6 +1066,7 @@ class _MatchScreenState extends State<MatchScreen> {
                     confirmed: request.status == 'confirmed',
                     busy: _busy,
                     onConfirm: () => _confirm(entry.value),
+                    onMessage: () => _openMessage(entry.value.candidateName),
                   ),
                 ),
               ),
@@ -1094,12 +1169,17 @@ class _MatchScreenState extends State<MatchScreen> {
               title: Text('${rider.userName} · ${rider.pickupName}'),
               subtitle: Text(
                 '${rider.pickupName} → ${rider.destinationName} · '
-                '${rider.reliabilityScore.round()}% reliability',
+                '${rider.reliabilityScore.round()}% reliability\n'
+                'Demo contact · ${_demoPhoneFor(rider.userName)}',
               ),
-              trailing: const Icon(
-                Icons.check_circle,
-                color: Color(0xFF146B58),
-                size: 18,
+              isThreeLine: true,
+              trailing: IconButton(
+                tooltip: 'Message ${rider.userName}',
+                onPressed: () => _openMessage(rider.userName),
+                icon: const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: Color(0xFF146B58),
+                ),
               ),
             ),
           ),
@@ -1732,12 +1812,14 @@ class _MatchCard extends StatelessWidget {
     required this.confirmed,
     required this.busy,
     required this.onConfirm,
+    required this.onMessage,
   });
 
   final MatchResult match;
   final bool confirmed;
   final bool busy;
   final VoidCallback onConfirm;
+  final VoidCallback onMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -1787,6 +1869,14 @@ class _MatchCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Message ${match.candidateName}',
+                onPressed: onMessage,
+                icon: const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: Color(0xFF146B58),
                 ),
               ),
               SizedBox(
@@ -1844,6 +1934,25 @@ class _MatchCard extends StatelessWidget {
           Text(
             match.explanation,
             style: const TextStyle(fontSize: 12, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(
+                Icons.phone_outlined,
+                size: 16,
+                color: Color(0xFF146B58),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Demo contact · ${_demoPhoneFor(match.candidateName)}',
+                style: const TextStyle(
+                  color: Color(0xFF146B58),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
           if (!confirmed) ...[
             const SizedBox(height: 12),
