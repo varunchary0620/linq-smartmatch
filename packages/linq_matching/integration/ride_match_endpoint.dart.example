@@ -1,0 +1,117 @@
+// Copy to server/lib/src/endpoints/ride_match_endpoint.dart AFTER Member 1's
+// models exist and `serverpod generate` has run. Verify method names against
+// your Serverpod version (written for the 2.x/3.x relational API).
+import 'package:serverpod/serverpod.dart';
+import 'package:linq_matching/linq_matching.dart' as engine;
+import '../generated/protocol.dart';
+
+class RideMatchEndpoint extends Endpoint {
+  final _svc = engine.MatchingService();
+
+  engine.RideRequest _toEngine(RideRequest r) => engine.RideRequest(
+        id: r.id!,
+        userName: r.userName,
+        pickupName: r.pickupName,
+        destinationName: r.destinationName,
+        pickupLat: r.pickupLat,
+        pickupLng: r.pickupLng,
+        destinationLat: r.destinationLat,
+        destinationLng: r.destinationLng,
+        departureTime: r.departureTime,
+        flexibilityMinutes: r.flexibilityMinutes,
+        maxDetourKm: r.maxDetourKm,
+        rideType: engine.RideType.values.byName(r.rideType.name),
+        isRecurring: r.isRecurring,
+        status: r.status,
+        completedRides: r.completedRides,
+        cancelledRides: r.cancelledRides,
+        noShows: r.noShows,
+      );
+
+  MatchResult _toProtocol(engine.MatchResult m) => MatchResult(
+        candidateId: m.candidateId,
+        candidateName: m.candidateName,
+        score: m.score,
+        routeScore: m.routeScore,
+        timeScore: m.timeScore,
+        detourScore: m.detourScore,
+        reliabilityScore: m.reliabilityScore,
+        detourKm: m.detourKm,
+        detourBearerId: m.detourBearerId,
+        pickupDistanceKm: m.pickupDistanceKm,
+        destinationDistanceKm: m.destinationDistanceKm,
+        departureDiffMinutes: m.departureDiffMinutes,
+        partialRoute: m.partialRoute,
+        bothRecurring: m.bothRecurring,
+        eligible: m.eligible,
+        rejectionReasons: m.rejectionReasons,
+        explanation: m.explanation,
+      );
+
+  Future<List<RideRequest>> _openPool(Session s, int exceptId) =>
+      RideRequest.db.find(s,
+          where: (t) => t.status.equals('open') & t.id.notEquals(exceptId));
+
+  /// Scenario A: top 3 eligible partners.
+  Future<List<MatchResult>> findMatches(Session session, int requestId) async {
+    final me = await RideRequest.db.findById(session, requestId);
+    if (me == null) throw Exception('Request $requestId not found');
+    final pool = await _openPool(session, requestId);
+    return _svc
+        .findMatches(_toEngine(me), pool.map(_toEngine).toList(),
+            excludeIds: (me.excludedRequestIds ?? []).toSet())
+        .map(_toProtocol)
+        .toList();
+  }
+
+  /// "Why was X rejected?" view for the demo.
+  Future<List<MatchResult>> evaluateAll(Session session, int requestId) async {
+    final me = await RideRequest.db.findById(session, requestId);
+    if (me == null) throw Exception('Request $requestId not found');
+    final pool = await _openPool(session, requestId);
+    return _svc
+        .evaluateAll(_toEngine(me), pool.map(_toEngine).toList())
+        .map(_toProtocol)
+        .toList();
+  }
+
+  /// Step 6: confirm a ride with a chosen partner.
+  Future<RideRequest> confirmRide(
+      Session session, int requestId, int partnerRequestId) async {
+    final me = await RideRequest.db.findById(session, requestId);
+    final partner = await RideRequest.db.findById(session, partnerRequestId);
+    if (me == null || partner == null) throw Exception('Request not found');
+    await RideRequest.db.updateRow(
+        session, partner.copyWith(status: 'confirmed', matchedRequestId: requestId));
+    return RideRequest.db.updateRow(
+        session, me.copyWith(status: 'confirmed', matchedRequestId: partnerRequestId));
+  }
+
+  /// Scenario B: partner cancels -> exclude them, reopen, recommend backup.
+  Future<List<MatchResult>> cancelPartner(Session session, int requestId) async {
+    final me = await RideRequest.db.findById(session, requestId);
+    if (me == null || me.matchedRequestId == null) {
+      throw Exception('No confirmed partner to cancel');
+    }
+    final partner = await RideRequest.db.findById(session, me.matchedRequestId!);
+    if (partner != null) {
+      await RideRequest.db.updateRow(
+          session,
+          partner.copyWith(
+              status: 'cancelled', cancelledRides: partner.cancelledRides + 1));
+    }
+    final excluded = {...(me.excludedRequestIds ?? <int>[]), me.matchedRequestId!};
+    final reopened = await RideRequest.db.updateRow(
+        session,
+        me.copyWith(
+            status: 'open',
+            matchedRequestId: null,
+            excludedRequestIds: excluded.toList()));
+    final pool = await _openPool(session, requestId);
+    return _svc
+        .findBackup(_toEngine(reopened), pool.map(_toEngine).toList(),
+            cancelledPartnerIds: excluded, limit: 3)
+        .map(_toProtocol)
+        .toList();
+  }
+}

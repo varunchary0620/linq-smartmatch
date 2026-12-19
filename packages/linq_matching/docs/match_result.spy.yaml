@@ -1,0 +1,20 @@
+# Serverpod protocol class returned to Flutter (no table).
+class: MatchResult
+fields:
+  candidateId: int
+  candidateName: String
+  score: double
+  routeScore: double
+  timeScore: double
+  detourScore: double
+  reliabilityScore: double
+  detourKm: double
+  detourBearerId: int?
+  pickupDistanceKm: double
+  destinationDistanceKm: double
+  departureDiffMinutes: int
+  partialRoute: bool
+  bothRecurring: bool
+  eligible: bool
+  rejectionReasons: List<String>
+  explanation: String

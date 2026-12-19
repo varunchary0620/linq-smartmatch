@@ -1,0 +1,14 @@
+class: RideRequestDraft
+fields:
+  userName: String
+  pickupName: String
+  destinationName: String
+  pickupLat: double
+  pickupLng: double
+  destinationLat: double
+  destinationLng: double
+  departureTime: DateTime
+  flexibilityMinutes: int
+  maxDetourKm: double
+  rideType: protocol:RideType
+  isRecurring: bool

@@ -1,0 +1,26 @@
+# SUGGESTED canonical model for Member 1 (server/lib/src/models/ride_request.spy.yaml).
+# Field names match linq_matching's RideRequest exactly, so merging is a one-to-one mapping.
+class: RideRequest
+table: ride_request
+fields:
+  userName: String
+  pickupName: String
+  destinationName: String
+  pickupLat: double
+  pickupLng: double
+  destinationLat: double
+  destinationLng: double
+  departureTime: DateTime
+  flexibilityMinutes: int
+  maxDetourKm: double
+  rideType: protocol:RideType
+  isRecurring: bool
+  status: String                 # open | confirmed | cancelled
+  completedRides: int
+  cancelledRides: int
+  noShows: int
+  matchedRequestId: int?         # set when confirmed
+  excludedRequestIds: List<int>? # partners who cancelled (never re-suggested)
+indexes:
+  ride_request_status_idx:
+    fields: status

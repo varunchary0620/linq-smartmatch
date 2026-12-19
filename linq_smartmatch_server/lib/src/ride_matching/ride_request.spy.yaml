@@ -1,0 +1,29 @@
+class: RideRequest
+table: ride_request
+fields:
+  ownerUserId: String
+  userName: String
+  pickupName: String
+  destinationName: String
+  pickupLat: double
+  pickupLng: double
+  destinationLat: double
+  destinationLng: double
+  departureTime: DateTime
+  flexibilityMinutes: int
+  maxDetourKm: double
+  rideType: protocol:RideType
+  isRecurring: bool
+  status: String
+  completedRides: int
+  cancelledRides: int
+  noShows: int
+  matchedRequestId: int?
+  excludedRequestIds: List<int>?
+indexes:
+  ride_request_status_idx:
+    fields: status
+  ride_request_owner_idx:
+    fields: ownerUserId
+  ride_request_match_pool_idx:
+    fields: status, pickupLat, pickupLng

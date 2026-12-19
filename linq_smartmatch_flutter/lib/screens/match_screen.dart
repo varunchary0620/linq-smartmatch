@@ -1,0 +1,1255 @@
+// Serverpod's Flutter packages still build on package:flutter/material.dart.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:linq_smartmatch_client/linq_smartmatch_client.dart';
+
+import '../client.dart';
+
+const _demoMode = bool.fromEnvironment(
+  'SMARTMATCH_DEMO',
+  defaultValue: false,
+);
+
+class _Place {
+  const _Place(this.name, this.latitude, this.longitude);
+
+  final String name;
+  final double latitude;
+  final double longitude;
+}
+
+const _places = <_Place>[
+  _Place('Ameerpet', 17.4375, 78.4483),
+  _Place('SR Nagar', 17.4417, 78.4437),
+  _Place('Madhapur', 17.4485, 78.3908),
+  _Place('Hitech City', 17.4435, 78.3772),
+  _Place('Gachibowli', 17.4401, 78.3489),
+  _Place('Begumpet', 17.4440, 78.4640),
+  _Place('Secunderabad', 17.4399, 78.4983),
+  _Place('Moosapet', 17.4640, 78.4260),
+];
+
+class MatchScreen extends StatefulWidget {
+  const MatchScreen({super.key, this.onSignOut});
+
+  final Future<void> Function()? onSignOut;
+
+  @override
+  State<MatchScreen> createState() => _MatchScreenState();
+}
+
+class _MatchScreenState extends State<MatchScreen> {
+  final _nameController = TextEditingController();
+  final _pickupLatController = TextEditingController();
+  final _pickupLngController = TextEditingController();
+  final _destinationLatController = TextEditingController();
+  final _destinationLngController = TextEditingController();
+
+  String _pickup = 'Ameerpet';
+  String _destination = 'Gachibowli';
+  DateTime _departure = DateTime.now().add(const Duration(hours: 2));
+  double _flexibility = 15;
+  double _maxDetour = 5;
+  RideType _rideType = RideType.car;
+  bool _recurring = false;
+  bool _useCoordinates = false;
+  bool _showRejected = false;
+  bool _busy = false;
+
+  List<RideRequest> _requests = [];
+  RideRequest? _activeRequest;
+  List<MatchResult> _matches = [];
+  List<MatchResult> _rejected = [];
+  String? _error;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRequests();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _pickupLatController.dispose();
+    _pickupLngController.dispose();
+    _destinationLatController.dispose();
+    _destinationLngController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _friendlyError(Object error) {
+    final text = error.toString().replaceFirst('Exception: ', '');
+    return text.length > 220 ? '${text.substring(0, 217)}…' : text;
+  }
+
+  Future<void> _loadRequests() async {
+    await _run(() async {
+      final requests = await client.rideMatch.listMyRequests();
+      if (!mounted) return;
+      setState(() {
+        _requests = requests;
+        if (_activeRequest != null) {
+          _activeRequest = requests
+              .where((r) => r.id == _activeRequest!.id)
+              .firstOrNull;
+        }
+      });
+    });
+  }
+
+  _Place get _selectedPickup =>
+      _places.firstWhere((place) => place.name == _pickup);
+
+  _Place get _selectedDestination =>
+      _places.firstWhere((place) => place.name == _destination);
+
+  double _coordinate(TextEditingController controller, double fallback) {
+    if (!_useCoordinates) return fallback;
+    final parsed = double.tryParse(controller.text.trim());
+    if (parsed == null || !parsed.isFinite) {
+      throw const FormatException('Enter valid latitude and longitude values.');
+    }
+    return parsed;
+  }
+
+  Future<void> _createAndMatch() async {
+    await _run(() async {
+      final pickup = _selectedPickup;
+      final destination = _selectedDestination;
+      final draft = RideRequestDraft(
+        userName: _nameController.text.trim().isEmpty
+            ? 'Rider'
+            : _nameController.text.trim(),
+        pickupName: _useCoordinates ? 'Custom pickup' : pickup.name,
+        destinationName: _useCoordinates
+            ? 'Custom destination'
+            : destination.name,
+        pickupLat: _coordinate(_pickupLatController, pickup.latitude),
+        pickupLng: _coordinate(_pickupLngController, pickup.longitude),
+        destinationLat: _coordinate(
+          _destinationLatController,
+          destination.latitude,
+        ),
+        destinationLng: _coordinate(
+          _destinationLngController,
+          destination.longitude,
+        ),
+        departureTime: _departure.toUtc(),
+        flexibilityMinutes: _flexibility.round(),
+        maxDetourKm: _maxDetour,
+        rideType: _rideType,
+        isRecurring: _recurring,
+      );
+      final request = await client.rideMatch.createRequest(draft);
+      final matches = await client.rideMatch.findMatches(request.id!);
+      if (!mounted) return;
+      setState(() {
+        _activeRequest = request;
+        _matches = matches;
+        _rejected = [];
+        _showRejected = false;
+      });
+      await _refreshRequests();
+    });
+  }
+
+  Future<void> _refreshRequests() async {
+    final requests = await client.rideMatch.listMyRequests();
+    if (mounted) setState(() => _requests = requests);
+  }
+
+  Future<void> _selectRequest(RideRequest request) async {
+    await _run(() async {
+      final matches = request.status == 'open'
+          ? await client.rideMatch.findMatches(request.id!)
+          : <MatchResult>[];
+      if (!mounted) return;
+      setState(() {
+        _activeRequest = request;
+        _matches = matches;
+        _rejected = [];
+        _showRejected = false;
+      });
+    });
+  }
+
+  Future<void> _seedDemoData() async {
+    await _run(() async {
+      final added = await client.rideMatch.seedDemoData();
+      if (!mounted) return;
+      setState(() {
+        _notice = added == 0
+            ? 'Demo candidates are already available.'
+            : 'Added $added demo candidates. These are sample riders, not live users.';
+      });
+      if (_activeRequest?.status == 'open') {
+        final matches = await client.rideMatch.findMatches(
+          _activeRequest!.id!,
+        );
+        if (mounted) setState(() => _matches = matches);
+      }
+    });
+  }
+
+  Future<void> _toggleRejected(bool value) async {
+    setState(() => _showRejected = value);
+    final request = _activeRequest;
+    if (!value || request == null) return;
+    await _run(() async {
+      final results = await client.rideMatch.evaluateAll(request.id!);
+      if (mounted) {
+        setState(
+          () =>
+              _rejected = results.where((result) => !result.eligible).toList(),
+        );
+      }
+    });
+  }
+
+  Future<void> _confirm(MatchResult match) async {
+    await _run(() async {
+      final request = _activeRequest;
+      if (request == null) return;
+      final updated = await client.rideMatch.confirmRide(
+        request.id!,
+        match.candidateId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _activeRequest = updated;
+        _matches = [match];
+        _notice =
+            'Ride match confirmed. Coordinate the pickup with your rider.';
+      });
+      await _refreshRequests();
+    });
+  }
+
+  Future<void> _cancelAndRematch() async {
+    await _run(() async {
+      final request = _activeRequest;
+      if (request == null) return;
+      final backup = _demoMode
+          ? await client.rideMatch.cancelPartner(request.id!)
+          : await client.rideMatch.cancelMatch(request.id!);
+      final refreshed = await client.rideMatch.listMyRequests();
+      if (!mounted) return;
+      setState(() {
+        _requests = refreshed;
+        _activeRequest = refreshed.where((r) => r.id == request.id).firstOrNull;
+        _matches = backup;
+        _rejected = [];
+        _showRejected = false;
+        _notice = _demoMode
+            ? backup.isEmpty
+                  ? 'The demo partner cancelled. No backup match is available yet.'
+                  : 'The demo partner cancelled. Here are your next best options.'
+            : backup.isEmpty
+            ? 'The match ended. Both requests are open; no backup is available yet.'
+            : 'The match ended. Here are your next best options.';
+      });
+    });
+  }
+
+  Future<void> _pickDeparture() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _departure,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 90)),
+    );
+    if (!mounted || date == null) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_departure),
+    );
+    if (!mounted || time == null) return;
+    setState(() {
+      _departure = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final request = _activeRequest;
+    final canCancel = request?.status == 'confirmed';
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 960;
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: _header(context),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 48 : 20,
+                vertical: 24,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1200),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_error != null) _message(_error!, error: true),
+                        if (_notice != null) _message(_notice!),
+                        if (wide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(width: 410, child: _requestPanel()),
+                              const SizedBox(width: 24),
+                              Expanded(
+                                child: _resultsPanel(canCancel: canCancel),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          _requestPanel(),
+                          const SizedBox(height: 24),
+                          _resultsPanel(canCancel: canCancel),
+                        ],
+                        if (_requests.isNotEmpty) ...[
+                          const SizedBox(height: 28),
+                          _recentRequests(),
+                        ],
+                        const SizedBox(height: 40),
+                        _limitsNote(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _header(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 30),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF0E4E43), Color(0xFF177762)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.alt_route, color: Colors.white, size: 28),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'LinQ',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Text(
+                      'SMARTMATCH',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        letterSpacing: 1.3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Sign out',
+                    onPressed: _busy ? null : widget.onSignOut,
+                    color: Colors.white,
+                    icon: const Icon(Icons.logout_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+              const Text(
+                'Your commute,\\nshared the smart way.',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 34,
+                  height: 1.08,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.1,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Find people heading your way. Compare the fit before you commit.',
+                style: TextStyle(
+                  color: colors.onPrimary.withValues(alpha: 0.86),
+                  fontSize: 15,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _requestPanel() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SectionHeading(
+              eyebrow: 'START WITH YOUR ROUTE',
+              title: 'Plan a shared ride',
+              icon: Icons.add_road_rounded,
+            ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Name shown to potential riders',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (!_useCoordinates) ...[
+              _placeDropdown(
+                label: 'Pickup',
+                value: _pickup,
+                onChanged: (value) => setState(() => _pickup = value!),
+                icon: Icons.trip_origin,
+              ),
+              const SizedBox(height: 10),
+              _placeDropdown(
+                label: 'Destination',
+                value: _destination,
+                onChanged: (value) => setState(() => _destination = value!),
+                icon: Icons.location_on_outlined,
+              ),
+            ] else ...[
+              const Text(
+                'Coordinates are checked by the server before saving.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF65716A)),
+              ),
+              const SizedBox(height: 8),
+              _coordinatePair(
+                'Pickup',
+                _pickupLatController,
+                _pickupLngController,
+              ),
+              const SizedBox(height: 8),
+              _coordinatePair(
+                'Destination',
+                _destinationLatController,
+                _destinationLngController,
+              ),
+            ],
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Enter coordinates manually'),
+              value: _useCoordinates,
+              onChanged: (value) => setState(() => _useCoordinates = value),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _pickDeparture,
+              icon: const Icon(Icons.schedule_rounded),
+              label: Text(
+                'Depart ${MaterialLocalizations.of(context).formatMediumDate(_departure)} · '
+                '${TimeOfDay.fromDateTime(_departure).format(context)}',
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+            ),
+            const SizedBox(height: 18),
+            _sliderLabel(
+              'Time flexibility',
+              '${_flexibility.round()} min',
+              Icons.more_time_rounded,
+            ),
+            Slider(
+              value: _flexibility,
+              min: 0,
+              max: 60,
+              divisions: 12,
+              label: '${_flexibility.round()} min',
+              onChanged: (value) => setState(() => _flexibility = value),
+            ),
+            _sliderLabel(
+              'Maximum extra detour',
+              '${_maxDetour.toStringAsFixed(1)} km',
+              Icons.route_rounded,
+            ),
+            Slider(
+              value: _maxDetour,
+              min: 0.5,
+              max: 10,
+              divisions: 19,
+              label: '${_maxDetour.toStringAsFixed(1)} km',
+              onChanged: (value) => setState(() => _maxDetour = value),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Ride type',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<RideType>(
+              segments: const [
+                ButtonSegment(
+                  value: RideType.car,
+                  label: Text('Car'),
+                  icon: Icon(Icons.directions_car_outlined),
+                ),
+                ButtonSegment(
+                  value: RideType.bike,
+                  label: Text('Bike'),
+                  icon: Icon(Icons.two_wheeler_outlined),
+                ),
+              ],
+              selected: {_rideType},
+              onSelectionChanged: (value) =>
+                  setState(() => _rideType = value.first),
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('This is a recurring commute'),
+              subtitle: const Text('Recurring requests match by time of day.'),
+              value: _recurring,
+              onChanged: (value) => setState(() => _recurring = value ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: _busy ? null : _createAndMatch,
+              icon: _busy
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.search_rounded),
+              label: Text(_busy ? 'Finding your matches…' : 'Find my matches'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+            if (_demoMode) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _seedDemoData,
+                icon: const Icon(Icons.science_outlined, size: 18),
+                label: const Text('Add demo riders'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _placeDropdown({
+    required String label,
+    required String value,
+    required ValueChanged<String?> onChanged,
+    required IconData icon,
+  }) => DropdownButtonFormField<String>(
+    initialValue: value,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+    items: [
+      for (final place in _places)
+        DropdownMenuItem(value: place.name, child: Text(place.name)),
+    ],
+    onChanged: onChanged,
+  );
+
+  Widget _coordinatePair(
+    String label,
+    TextEditingController latitude,
+    TextEditingController longitude,
+  ) => Row(
+    children: [
+      Expanded(
+        child: TextField(
+          controller: latitude,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: '$label latitude'),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: TextField(
+          controller: longitude,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: '$label longitude'),
+        ),
+      ),
+    ],
+  );
+
+  Widget _sliderLabel(String label, String value, IconData icon) => Row(
+    children: [
+      Icon(icon, size: 18, color: const Color(0xFF52635B)),
+      const SizedBox(width: 8),
+      Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+    ],
+  );
+
+  Widget _resultsPanel({required bool canCancel}) {
+    final request = _activeRequest;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeading(
+              eyebrow: request == null
+                  ? 'YOUR MATCHBOARD'
+                  : request.status == 'confirmed'
+                  ? 'RIDE CONFIRMED'
+                  : 'BASED ON YOUR ROUTE',
+              title: request?.status == 'confirmed'
+                  ? 'You’re riding together'
+                  : 'Your best-fit riders',
+              icon: request?.status == 'confirmed'
+                  ? Icons.check_circle_outline
+                  : Icons.auto_awesome,
+              trailing: request == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Refresh matches',
+                      onPressed: _busy ? null : () => _selectRequest(request),
+                      icon: const Icon(Icons.refresh),
+                    ),
+            ),
+            if (request != null) ...[
+              const SizedBox(height: 12),
+              _RouteSummary(request: request),
+            ],
+            if (request?.status == 'confirmed' && canCancel) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _cancelAndRematch,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(
+                    _demoMode
+                        ? 'Simulate partner cancellation'
+                        : 'End match & find alternatives',
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            if (request == null)
+              const _EmptyState(
+                icon: Icons.route_outlined,
+                title: 'Your route goes here',
+                message:
+                    'Create a ride request to see ranked, compatible riders.',
+              )
+            else if (_matches.isEmpty)
+              _EmptyState(
+                icon: Icons.person_search_outlined,
+                title: 'No compatible partner found',
+                message:
+                    'Try widening your pickup or time window, or check again later.',
+                action: _demoMode
+                    ? TextButton.icon(
+                        onPressed: _busy ? null : _seedDemoData,
+                        icon: const Icon(Icons.science_outlined),
+                        label: const Text('Add demo riders'),
+                      )
+                    : null,
+              )
+            else
+              ..._matches.asMap().entries.map(
+                (entry) => Padding(
+                  padding: EdgeInsets.only(
+                    bottom: entry.key == _matches.length - 1 ? 0 : 12,
+                  ),
+                  child: _MatchCard(
+                    match: entry.value,
+                    confirmed: request.status == 'confirmed',
+                    busy: _busy,
+                    onConfirm: () => _confirm(entry.value),
+                  ),
+                ),
+              ),
+            if (request != null && request.status != 'confirmed') ...[
+              const Divider(height: 28),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: _showRejected,
+                onChanged: _busy ? null : _toggleRejected,
+                title: const Text(
+                  'Show rejected candidates and why',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Useful for tuning your route and timing.',
+                ),
+              ),
+              if (_showRejected)
+                if (_rejected.isEmpty)
+                  const Text(
+                    'No rejected candidates in the current pool.',
+                    style: TextStyle(color: Color(0xFF65716A)),
+                  )
+                else
+                  ..._rejected.map(_RejectedCard.new),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _recentRequests() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const _SectionHeading(
+        eyebrow: 'YOUR ACTIVITY',
+        title: 'Recent ride requests',
+        icon: Icons.history_rounded,
+      ),
+      const SizedBox(height: 12),
+      ..._requests
+          .take(5)
+          .map(
+            (request) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                child: ListTile(
+                  onTap: _busy ? null : () => _selectRequest(request),
+                  leading: Icon(
+                    request.status == 'confirmed'
+                        ? Icons.check_circle
+                        : Icons.route,
+                    color: request.status == 'confirmed'
+                        ? const Color(0xFF146B58)
+                        : const Color(0xFF69766E),
+                  ),
+                  title: Text(
+                    '${request.pickupName}  →  ${request.destinationName}',
+                  ),
+                  subtitle: Text(
+                    '${_formatDateTime(request.departureTime)} · ${request.rideType.name}',
+                  ),
+                  trailing: _StatusBadge(status: request.status),
+                ),
+              ),
+            ),
+          ),
+    ],
+  );
+
+  Widget _limitsNote() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFEAF0E9),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.info_outline, size: 19, color: Color(0xFF52635B)),
+        SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Distances are straight-line estimates, not road routes. Detours are geographic approximations; reliability is based on sample histories. Confirmed matches are a recommendation, not a booking or safety verification.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.45,
+              color: Color(0xFF52635B),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _message(String message, {bool error = false}) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: error ? const Color(0xFFFFE8E4) : const Color(0xFFE7F3EB),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            error ? Icons.error_outline : Icons.check_circle_outline,
+            color: error ? const Color(0xFF9B3324) : const Color(0xFF146B58),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message)),
+          if (error)
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: () => setState(() => _error = null),
+              icon: const Icon(Icons.close, size: 18),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({
+    required this.eyebrow,
+    required this.title,
+    required this.icon,
+    this.trailing,
+  });
+
+  final String eyebrow;
+  final String title;
+  final IconData icon;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE6F1EC),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(icon, color: const Color(0xFF146B58)),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              eyebrow,
+              style: const TextStyle(
+                color: Color(0xFF728078),
+                fontWeight: FontWeight.w700,
+                fontSize: 9,
+                letterSpacing: 1.1,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+}
+
+class _RouteSummary extends StatelessWidget {
+  const _RouteSummary({required this.request});
+
+  final RideRequest request;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF6F8F5),
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: Row(
+      children: [
+        Column(
+          children: [
+            const Icon(Icons.trip_origin, size: 16, color: Color(0xFF146B58)),
+            Container(width: 1, height: 20, color: const Color(0xFFCAD5CC)),
+            const Icon(Icons.location_on, size: 16, color: Color(0xFFE08052)),
+          ],
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                request.pickupName,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                request.destinationName,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          _formatDateTime(request.departureTime),
+          style: const TextStyle(fontSize: 11, color: Color(0xFF69766E)),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MatchCard extends StatelessWidget {
+  const _MatchCard({
+    required this.match,
+    required this.confirmed,
+    required this.busy,
+    required this.onConfirm,
+  });
+
+  final MatchResult match;
+  final bool confirmed;
+  final bool busy;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFCFDFC),
+        border: Border.all(color: const Color(0xFFE7EBE5)),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: const Color(0xFFE6F1EC),
+                foregroundColor: const Color(0xFF146B58),
+                child: Text(
+                  match.candidateName.isEmpty
+                      ? '?'
+                      : match.candidateName.characters.first.toUpperCase(),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      match.candidateName,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${match.departureDiffMinutes} min apart · '
+                      '${match.detourKm.toStringAsFixed(1)} km estimated detour',
+                      style: const TextStyle(
+                        color: Color(0xFF68756D),
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 54,
+                height: 54,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      value: match.score / 100,
+                      strokeWidth: 5,
+                      backgroundColor: const Color(0xFFE9EEE8),
+                      color: colors.primary,
+                    ),
+                    Text(
+                      match.score.round().toString(),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Row(
+            children: [
+              Expanded(
+                child: _ScoreBar(label: 'Route', value: match.routeScore),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ScoreBar(label: 'Time', value: match.timeScore),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Row(
+            children: [
+              Expanded(
+                child: _ScoreBar(label: 'Detour', value: match.detourScore),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ScoreBar(
+                  label: 'Reliability',
+                  value: match.reliabilityScore,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 13),
+          Text(
+            match.explanation,
+            style: const TextStyle(fontSize: 12, height: 1.4),
+          ),
+          if (!confirmed) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: busy ? null : onConfirm,
+                icon: const Icon(Icons.check_rounded),
+                label: const Text('Confirm this match'),
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            const _StatusBadge(status: 'confirmed'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ScoreBar extends StatelessWidget {
+  const _ScoreBar({required this.label, required this.value});
+
+  final String label;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 10, color: Color(0xFF66736B)),
+            ),
+          ),
+          Text(
+            value.round().toString(),
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+      const SizedBox(height: 5),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: LinearProgressIndicator(
+          value: (value / 100).clamp(0, 1),
+          minHeight: 5,
+          backgroundColor: const Color(0xFFE9EEE8),
+        ),
+      ),
+    ],
+  );
+}
+
+class _RejectedCard extends StatelessWidget {
+  const _RejectedCard(this.match);
+
+  final MatchResult match;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF8F5),
+      border: Border.all(color: const Color(0xFFF1DDD4)),
+      borderRadius: BorderRadius.circular(13),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${match.candidateName} · ${match.score.round()} score',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          match.rejectionReasons.join(' · '),
+          style: const TextStyle(
+            color: Color(0xFF8C493B),
+            fontSize: 11,
+            height: 1.35,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF8FAF7),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE7EBE5)),
+    ),
+    child: Column(
+      children: [
+        Icon(icon, size: 34, color: const Color(0xFF789087)),
+        const SizedBox(height: 10),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Color(0xFF68756D),
+            fontSize: 12,
+            height: 1.4,
+          ),
+        ),
+        if (action != null) ...[const SizedBox(height: 10), action!],
+      ],
+    ),
+  );
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final confirmed = status == 'confirmed';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: confirmed ? const Color(0xFFE5F3EB) : const Color(0xFFF0F2EF),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Text(
+        status.toUpperCase(),
+        style: TextStyle(
+          fontSize: 9,
+          letterSpacing: 0.6,
+          color: confirmed ? const Color(0xFF146B58) : const Color(0xFF69766E),
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+String _formatDateTime(DateTime value) {
+  final local = value.toLocal();
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  final amPm = local.hour >= 12 ? 'PM' : 'AM';
+  return '${local.month}/${local.day} · $hour:$minute $amPm';
+}
