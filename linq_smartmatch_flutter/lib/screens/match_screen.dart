@@ -42,6 +42,105 @@ const _places = <_Place>[
   _Place('Moosapet', 17.4640, 78.4260),
 ];
 
+List<RideRequest> _demoRiders() {
+  final departure = DateTime.now().toUtc().add(const Duration(hours: 2));
+  const destinationLat = 17.4401;
+  const destinationLng = 78.3489;
+  const samples =
+      <
+        ({
+          String name,
+          String pickup,
+          double lat,
+          double lng,
+          int reliability,
+          int minutes,
+        })
+      >[
+        (
+          name: 'Kiran',
+          pickup: 'SR Nagar',
+          lat: 17.4417,
+          lng: 78.4437,
+          reliability: 92,
+          minutes: 0,
+        ),
+        (
+          name: 'Meera',
+          pickup: 'Ameerpet',
+          lat: 17.4375,
+          lng: 78.4483,
+          reliability: 95,
+          minutes: 5,
+        ),
+        (
+          name: 'Arjun',
+          pickup: 'Moosapet',
+          lat: 17.4640,
+          lng: 78.4260,
+          reliability: 84,
+          minutes: -5,
+        ),
+        (
+          name: 'Sana',
+          pickup: 'Begumpet',
+          lat: 17.4440,
+          lng: 78.4640,
+          reliability: 79,
+          minutes: 8,
+        ),
+        (
+          name: 'Vikram',
+          pickup: 'Ameerpet',
+          lat: 17.4375,
+          lng: 78.4483,
+          reliability: 73,
+          minutes: 12,
+        ),
+        (
+          name: 'Neha',
+          pickup: 'Madhapur',
+          lat: 17.4485,
+          lng: 78.3908,
+          reliability: 88,
+          minutes: -10,
+        ),
+      ];
+  return [
+    for (var i = 0; i < samples.length; i++)
+      RideRequest(
+        id: 900 + i,
+        ownerUserId: 'demo-rider-$i',
+        userName: samples[i].name,
+        role: 'driver',
+        pickupName: samples[i].pickup,
+        destinationName: 'Gachibowli',
+        dropName: 'Gachibowli',
+        pickupLat: samples[i].lat,
+        pickupLng: samples[i].lng,
+        pickupLatitude: samples[i].lat,
+        pickupLongitude: samples[i].lng,
+        destinationLat: destinationLat,
+        destinationLng: destinationLng,
+        dropLatitude: destinationLat,
+        dropLongitude: destinationLng,
+        departureTime: departure.add(
+          Duration(minutes: samples[i].minutes),
+        ),
+        flexibilityMinutes: 15,
+        maxDetourKm: 5,
+        rideType: RideType.car,
+        isRecurring: false,
+        recurring: false,
+        reliabilityScore: samples[i].reliability.toDouble(),
+        status: 'open',
+        completedRides: 20 + i * 5,
+        cancelledRides: i,
+        noShows: 0,
+      ),
+  ];
+}
+
 class MatchScreen extends StatefulWidget {
   const MatchScreen({super.key, this.onSignOut});
 
@@ -116,6 +215,14 @@ class _MatchScreenState extends State<MatchScreen> {
   }
 
   Future<void> _loadRequests() async {
+    if (_demoMode) {
+      setState(() {
+        _requests = _demoRiders();
+        _notice =
+            'Live demo marketplace: ${_requests.length} riders available.';
+      });
+      return;
+    }
     await _run(() async {
       final requests = await client.rideMatch.listMyRequests();
       if (!mounted) return;
@@ -181,8 +288,39 @@ class _MatchScreenState extends State<MatchScreen> {
         rideType: _rideType,
         isRecurring: _recurring,
       );
-      final request = await client.rideMatch.createRequest(draft);
-      final matches = await client.rideMatch.findMatches(request.id!);
+      final request = _demoMode
+          ? RideRequest(
+              id: 1,
+              ownerUserId: 'local-demo-user',
+              userName: draft.userName,
+              role: 'passenger',
+              pickupName: draft.pickupName,
+              destinationName: draft.destinationName,
+              dropName: draft.destinationName,
+              pickupLat: draft.pickupLat,
+              pickupLng: draft.pickupLng,
+              pickupLatitude: draft.pickupLat,
+              pickupLongitude: draft.pickupLng,
+              destinationLat: draft.destinationLat,
+              destinationLng: draft.destinationLng,
+              dropLatitude: draft.destinationLat,
+              dropLongitude: draft.destinationLng,
+              departureTime: draft.departureTime,
+              flexibilityMinutes: draft.flexibilityMinutes,
+              maxDetourKm: draft.maxDetourKm,
+              rideType: draft.rideType,
+              isRecurring: draft.isRecurring,
+              recurring: draft.isRecurring,
+              reliabilityScore: 80,
+              status: 'open',
+              completedRides: 0,
+              cancelledRides: 0,
+              noShows: 0,
+            )
+          : await client.rideMatch.createRequest(draft);
+      final matches = _demoMode
+          ? _localMatches(request)
+          : await client.rideMatch.findMatches(request.id!);
       if (!mounted) return;
       setState(() {
         _activeRequest = request;
@@ -190,11 +328,12 @@ class _MatchScreenState extends State<MatchScreen> {
         _rejected = [];
         _showRejected = false;
       });
-      await _refreshRequests();
+      if (!_demoMode) await _refreshRequests();
     });
   }
 
   Future<void> _refreshRequests() async {
+    if (_demoMode) return;
     final requests = await client.rideMatch.listMyRequests();
     if (mounted) setState(() => _requests = requests);
   }
@@ -202,7 +341,9 @@ class _MatchScreenState extends State<MatchScreen> {
   Future<void> _selectRequest(RideRequest request) async {
     await _run(() async {
       final matches = request.status == 'open'
-          ? await client.rideMatch.findMatches(request.id!)
+          ? _demoMode
+                ? _localMatches(request)
+                : await client.rideMatch.findMatches(request.id!)
           : <MatchResult>[];
       if (!mounted) return;
       setState(() {
@@ -215,6 +356,14 @@ class _MatchScreenState extends State<MatchScreen> {
   }
 
   Future<void> _seedDemoData() async {
+    if (_demoMode) {
+      setState(() {
+        _requests = _demoRiders();
+        _notice =
+            'Available marketplace refreshed with ${_requests.length} demo riders.';
+      });
+      return;
+    }
     await _run(() async {
       final added = await client.rideMatch.seedDemoData();
       if (!mounted) return;
@@ -251,10 +400,16 @@ class _MatchScreenState extends State<MatchScreen> {
     await _run(() async {
       final request = _activeRequest;
       if (request == null) return;
-      final updated = await client.rideMatch.confirmRide(
-        request.id!,
-        match.candidateId,
-      );
+      final updated = _demoMode
+          ? request.copyWith(
+              status: 'confirmed',
+              matchedRequestId: match.candidateId,
+              confirmedPartnerId: match.candidateId,
+            )
+          : await client.rideMatch.confirmRide(
+              request.id!,
+              match.candidateId,
+            );
       if (!mounted) return;
       setState(() {
         _activeRequest = updated;
@@ -271,9 +426,21 @@ class _MatchScreenState extends State<MatchScreen> {
       final request = _activeRequest;
       if (request == null) return;
       final backup = _demoMode
-          ? await client.rideMatch.cancelPartner(request.id!)
+          ? _localMatches(request)
           : await client.rideMatch.cancelMatch(request.id!);
-      final refreshed = await client.rideMatch.listMyRequests();
+      final refreshed = _demoMode
+          ? _requests
+                .map(
+                  (item) => item.id == request.id
+                      ? request.copyWith(
+                          status: 'cancelled',
+                          matchedRequestId: null,
+                          confirmedPartnerId: null,
+                        )
+                      : item,
+                )
+                .toList()
+          : await client.rideMatch.listMyRequests();
       if (!mounted) return;
       setState(() {
         _requests = refreshed;
@@ -290,6 +457,55 @@ class _MatchScreenState extends State<MatchScreen> {
             : 'The match ended. Here are your next best options.';
       });
     });
+  }
+
+  List<MatchResult> _localMatches(RideRequest request) {
+    final riders = _demoRiders();
+    final scored = riders.map((rider) {
+      final pickupGap =
+          (rider.pickupLat - request.pickupLat).abs() +
+          (rider.pickupLng - request.pickupLng).abs();
+      final route = (100 - pickupGap * 800).clamp(55, 98).toDouble();
+      final time =
+          (100 -
+                  (rider.departureTime
+                              .difference(request.departureTime)
+                              .inMinutes)
+                          .abs() *
+                      2)
+              .clamp(55, 100)
+              .toDouble();
+      final detour = (100 - rider.pickupName.length).clamp(70, 96).toDouble();
+      final score =
+          0.35 * route +
+          0.25 * time +
+          0.20 * detour +
+          0.20 * rider.reliabilityScore;
+      return MatchResult(
+        candidateId: rider.id!,
+        candidateName: rider.userName,
+        matchScore: score,
+        score: score,
+        routeScore: route,
+        timeScore: time,
+        detourScore: detour,
+        reliabilityScore: rider.reliabilityScore,
+        detourKm: 1.2 + pickupGap * 50,
+        estimatedDetourKm: 1.2 + pickupGap * 50,
+        pickupDistanceKm: pickupGap * 70,
+        destinationDistanceKm: 0.8,
+        departureDiffMinutes: rider.departureTime
+            .difference(request.departureTime)
+            .inMinutes,
+        partialRoute: false,
+        bothRecurring: rider.recurring && request.recurring,
+        eligible: true,
+        rejectionReasons: const [],
+        explanation:
+            'Strong route overlap, compatible departure time, and reliable ride history.',
+      );
+    }).toList()..sort((a, b) => b.score.compareTo(a.score));
+    return scored.take(3).toList();
   }
 
   Future<void> _pickDeparture() async {
@@ -357,6 +573,10 @@ class _MatchScreenState extends State<MatchScreen> {
                           _requestPanel(),
                           const SizedBox(height: 24),
                           _resultsPanel(canCancel: canCancel),
+                        ],
+                        if (_demoMode) ...[
+                          const SizedBox(height: 28),
+                          _availableRidersPanel(),
                         ],
                         if (_requests.isNotEmpty) ...[
                           const SizedBox(height: 28),
@@ -838,6 +1058,49 @@ class _MatchScreenState extends State<MatchScreen> {
             ),
           ),
     ],
+  );
+
+  Widget _availableRidersPanel() => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionHeading(
+            eyebrow: 'LIVE DEMO MARKETPLACE',
+            title: 'Available users and rides',
+            icon: Icons.groups_rounded,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'These riders are available for the current Hyderabad commute pool. '
+            'Submit your route to receive the best three suggestions.',
+            style: TextStyle(color: Color(0xFF65716A), height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          ..._demoRiders().map(
+            (rider) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: const Color(0xFFE6F1EC),
+                foregroundColor: const Color(0xFF146B58),
+                child: Text(rider.userName.characters.first),
+              ),
+              title: Text('${rider.userName} · ${rider.pickupName}'),
+              subtitle: Text(
+                '${rider.pickupName} → ${rider.destinationName} · '
+                '${rider.reliabilityScore.round()}% reliability',
+              ),
+              trailing: const Icon(
+                Icons.check_circle,
+                color: Color(0xFF146B58),
+                size: 18,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 
   Widget _limitsNote() => Container(
