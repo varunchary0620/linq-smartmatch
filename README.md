@@ -32,10 +32,21 @@ The local API is at `http://localhost:18080`. For a physical device, set
 `SERVER_URL` to the development server's reachable HTTPS/HTTP URL using
 `--dart-define=SERVER_URL=...`.
 
-In development, email verification codes are written to the Serverpod server
-logs. Sign in with the email OTP flow, create a request, and use **Add demo
-riders** to populate the sample candidate pool. Demo seeding is disabled in
-production.
+In development and tests, Serverpod uses its normal randomly generated OTPs,
+expiry, and attempt limits, but writes login, registration, and password-reset
+codes to the local server log instead of sending email. To test sign-in:
+
+1. Keep the Serverpod runner running and request a code in the Flutter app.
+2. In PowerShell, from `linq_smartmatch_server`, run
+   `Get-Content .dart_tool\serverpod\runner.log -Wait | Select-String "DEV ONLY"`.
+3. Enter the newest code shown in that terminal. Codes expire after 15 minutes
+   and remain subject to Serverpod's normal attempt limits. Do not share them.
+
+This log delivery is enabled only in `development` and `test` run modes.
+Staging and production use Serverpod Cloud email delivery; configure any
+custom provider through deployment secrets, never a development callback.
+After sign-in, create a request and use **Add demo riders** to populate the
+sample candidate pool. Demo seeding is disabled in production.
 
 For a standalone local Flutter run, enable the demo-only controls explicitly:
 `flutter run --dart-define=SMARTMATCH_DEMO=true`. The Serverpod runner's

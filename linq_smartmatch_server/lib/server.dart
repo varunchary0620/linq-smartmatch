@@ -23,15 +23,59 @@ void run(List<String> args) async {
       JwtConfigFromPasswords(),
     ],
     identityProviderBuilders: [
-      // Configure the email identity provider for email/password authentication.
-      // The default setup works with Serverpod Cloud without configuration. In
-      // development the verification codes are logged to the console, and in
-      // staging and production they are sent through the Serverpod Cloud email
-      // service. If you want to use a custom provider for sending emails, use
-      // `EmailIdpConfigFromPasswords`.
-      ServerpodCloudEmailIdpConfig(
-        appDisplayName: 'linq_smartmatch',
-      ),
+      if (pod.runMode == 'development' || pod.runMode == 'test')
+        EmailIdpConfigFromPasswords(
+          // Local development has no mail provider. Keep Serverpod's normal
+          // random OTP generation, expiry, and attempt limits, but write codes
+          // to the local server log so the full verification flow is testable.
+          // Never use this delivery callback outside local/test run modes.
+          sendOtpLoginVerificationCode:
+              (
+                session, {
+                required email,
+                required otpLoginRequestId,
+                required verificationCode,
+                required transaction,
+              }) {
+                session.log(
+                  'DEV ONLY — login OTP for $email: $verificationCode '
+                  '(valid for 15 minutes)',
+                );
+              },
+          sendRegistrationVerificationCode:
+              (
+                session, {
+                required email,
+                required accountRequestId,
+                required verificationCode,
+                required transaction,
+              }) {
+                session.log(
+                  'DEV ONLY — registration code for $email: $verificationCode '
+                  '(valid for 15 minutes)',
+                );
+              },
+          sendPasswordResetVerificationCode:
+              (
+                session, {
+                required email,
+                required passwordResetRequestId,
+                required verificationCode,
+                required transaction,
+              }) {
+                session.log(
+                  'DEV ONLY — password reset code for $email: $verificationCode '
+                  '(valid for 15 minutes)',
+                );
+              },
+        )
+      else
+        // Staging and production use Serverpod Cloud email delivery. Custom
+        // production email providers should be configured with deployment
+        // secrets, never with development callbacks.
+        ServerpodCloudEmailIdpConfig(
+          appDisplayName: 'LinQ SmartMatch',
+        ),
     ],
   );
 
