@@ -8,6 +8,10 @@ import 'src/cache_busting.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
 
+// Deliberately development/test only. Production uses Serverpod Cloud email
+// and the normal random verification-code generators below are not overridden.
+const _developmentOtp = '000000';
+
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {
   // Initialize Serverpod. The generated Serverpod class is already connected
@@ -26,9 +30,12 @@ void run(List<String> args) async {
       if (pod.runMode == 'development' || pod.runMode == 'test')
         EmailIdpConfigFromPasswords(
           // Development/test deliberately do not send mail. Serverpod still
-          // generates cryptographically random OTPs and enforces expiry and
-          // attempt limits; these callbacks provide a local delivery channel.
+          // enforces expiry and attempt limits. A fixed local-only code makes
+          // verification possible when no mail provider is configured.
           // Never use these callbacks outside local/test run modes.
+          otpLoginVerificationCodeGenerator: () => _developmentOtp,
+          registrationVerificationCodeGenerator: () => _developmentOtp,
+          passwordResetVerificationCodeGenerator: () => _developmentOtp,
           sendOtpLoginVerificationCode:
               (
                 session, {

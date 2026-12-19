@@ -32,20 +32,19 @@ The local API is at `http://localhost:18080`. For a physical device, set
 `SERVER_URL` to the development server's reachable HTTPS/HTTP URL using
 `--dart-define=SERVER_URL=...`.
 
-In development and tests, Serverpod uses its normal randomly generated OTPs,
-expiry, and attempt limits, but writes login, registration, and password-reset
-codes to the local server log instead of sending email. To test sign-in:
+In development and tests, email is intentionally not sent. Use the local
+development OTP `000000`; Serverpod still enforces expiry and attempt limits.
+The code is also written to the local server log. To test sign-in:
 
 1. Keep the Serverpod runner running and request a code in the Flutter app.
 2. In PowerShell, from `linq_smartmatch_server`, run
     `Get-Content .dart_tool\serverpod\runner.log -Wait | Select-String "DEV ONLY OTP"`.
-3. Enter the newest code shown in that terminal. Codes expire after 15 minutes
-and remain subject to Serverpod's normal attempt limits. Do not share them.
+3. Enter `000000` in the verification field. Codes expire after 15 minutes and
+   remain subject to Serverpod's normal attempt limits.
 
-If the runner log is not present, use the terminal where `serverpod start` is
-running; the same `DEV ONLY OTP` line is printed there. Use any test email
-address you control locally—the address is only an identifier in development,
-and no real email is sent.
+If the runner log is not present, the code is still `000000` while running in
+development/test mode. Use any test email address locally—the address is only
+an identifier and no real email is sent.
 
 This log delivery is enabled only in `development` and `test` run modes.
 Staging and production use `ServerpodCloudEmailIdpConfig`, which requires the
