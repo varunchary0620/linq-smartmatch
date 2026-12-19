@@ -1286,10 +1286,16 @@ class _SmartInsights extends StatelessWidget {
     final directKm = _distanceKm();
     final routeKm = directKm * 1.22;
     final isBike = request.rideType == RideType.bike;
+    final baseFare = isBike ? 25.0 : 45.0;
+    final distanceRate = isBike ? 7.0 : 13.0;
+    final distanceCharge = routeKm * distanceRate;
     final fare = math.max(
-      isBike ? 25.0 : 45.0,
-      (isBike ? 8.0 : 14.0) + routeKm * (isBike ? 7.0 : 13.0),
+      baseFare,
+      (isBike ? 8.0 : 14.0) + distanceCharge,
     );
+    final platformFee = 0.0;
+    final taxes = 0.0;
+    final total = fare + platformFee + taxes;
     final fareRange = '₹${fare.round()}–₹${(fare * 1.12).round()}';
     return Container(
       width: double.infinity,
@@ -1354,14 +1360,112 @@ class _SmartInsights extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            'Transparent estimate for a shared ${isBike ? 'bike' : 'car'} ride; '
-            'final fare is agreed by riders.',
+            'Transparent estimate per rider for a shared '
+            '${isBike ? 'bike' : 'car'} ride.',
             style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: Color(0xFFD7E9DF)),
+          const SizedBox(height: 10),
+          const Text(
+            'Fare breakdown',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 7),
+          _FareLine(
+            label: 'Base fare',
+            value: '₹${baseFare.round()}',
+            detail: isBike ? 'Bike booking' : 'Car booking',
+          ),
+          _FareLine(
+            label: 'Distance charge',
+            value: '₹${distanceCharge.round()}',
+            detail:
+                '${routeKm.toStringAsFixed(1)} km × ₹${distanceRate.toStringAsFixed(0)}/km',
+          ),
+          _FareLine(
+            label: 'LinQ platform fee',
+            value: platformFee == 0 ? '₹0' : '₹${platformFee.round()}',
+            detail: 'No platform fee in this demo',
+          ),
+          _FareLine(
+            label: 'Taxes',
+            value: taxes == 0 ? '₹0' : '₹${taxes.round()}',
+            detail: 'No taxes added in this demo estimate',
+          ),
+          const SizedBox(height: 4),
+          _FareLine(
+            label: 'Estimated total per rider',
+            value: '₹${total.round()}–₹${(total * 1.12).round()}',
+            detail: 'Range allows for approximate road distance',
+            emphasized: true,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'You are not charged through this demo. Riders agree on the final '
+            'amount directly before the trip; there is no surge or hidden fee '
+            'currently included.',
+            style: TextStyle(
+              color: Colors.grey.shade700,
+              fontSize: 11,
+              height: 1.35,
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _FareLine extends StatelessWidget {
+  const _FareLine({
+    required this.label,
+    required this.value,
+    required this.detail,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final String detail;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+              Text(
+                detail,
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          value,
+          style: TextStyle(
+            color: emphasized
+                ? const Color(0xFF146B58)
+                : const Color(0xFF26352E),
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _BookingCelebration extends StatefulWidget {
