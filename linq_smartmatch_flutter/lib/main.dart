@@ -7,6 +7,11 @@ import 'client.dart';
 import 'screens/match_screen.dart';
 import 'screens/sign_in_screen.dart';
 
+const _demoMode = bool.fromEnvironment(
+  'SMARTMATCH_DEMO',
+  defaultValue: false,
+);
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeClient();
@@ -58,11 +63,13 @@ class LinqApp extends StatelessWidget {
       ),
       home: Scaffold(
         body: SafeArea(
-          child: SignInScreen(
-            child: MatchScreen(
-              onSignOut: () => client.auth.signOutDevice(),
-            ),
-          ),
+          child: _demoMode
+              ? const MatchScreen()
+              : SignInScreen(
+                  child: MatchScreen(
+                    onSignOut: () => client.auth.signOutDevice(),
+                  ),
+                ),
         ),
       ),
     );

@@ -14,12 +14,17 @@ class RideMatchEndpoint extends Endpoint {
 
   final engine.MatchingService _matching = engine.MatchingService();
 
+  // Development demo mode can exercise the complete app without an email
+  // provider. Production still rejects unauthenticated requests in _userId.
   @override
-  bool get requireLogin => true;
+  bool get requireLogin => false;
 
   String _userId(Session session) {
     final userId = session.authenticated?.userIdentifier;
     if (userId == null || userId.isEmpty) {
+      if (pod.runMode == 'development' || pod.runMode == 'test') {
+        return 'linq-smartmatch-local-demo';
+      }
       throw StateError('Sign in to manage ride requests.');
     }
     return userId;

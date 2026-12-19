@@ -65,8 +65,9 @@ and cache searches through the server or deploy a dedicated geocoder.
 
 For a standalone local Flutter run, enable the demo-only controls explicitly:
 `flutter run --dart-define=SMARTMATCH_DEMO=true`. The Serverpod runner's
-development app already enables this flag. Normal and production builds omit
-the cancellation simulation and demo-seeding controls.
+development app already enables this flag. In demo mode the sign-in screen is
+skipped and the backend uses a local demo identity; normal and production builds
+retain email authentication.
 
 ## Verify
 

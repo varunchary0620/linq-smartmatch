@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:linq_smartmatch/main.dart';
 import 'package:linq_smartmatch/client.dart' as app_client;

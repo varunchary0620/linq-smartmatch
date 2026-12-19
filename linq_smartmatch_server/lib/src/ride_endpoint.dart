@@ -16,12 +16,17 @@ class RideEndpoint extends Endpoint {
 
   final engine.MatchingService _matching = engine.MatchingService();
 
+  // The demo Flutter build can exercise the API without an email provider.
+  // _userId still rejects anonymous access outside development/test mode.
   @override
-  bool get requireLogin => true;
+  bool get requireLogin => false;
 
   String _userId(Session session) {
     final id = session.authenticated?.userIdentifier;
     if (id == null || id.isEmpty) {
+      if (pod.runMode == 'development' || pod.runMode == 'test') {
+        return 'linq-smartmatch-local-demo';
+      }
       throw StateError('Sign in to manage ride requests.');
     }
     return id;
