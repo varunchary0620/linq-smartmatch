@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
+
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:linq_smartmatch_client/linq_smartmatch_client.dart';
 
 import '../client.dart';
@@ -11,11 +15,19 @@ const _demoMode = bool.fromEnvironment(
 );
 
 class _Place {
-  const _Place(this.name, this.latitude, this.longitude);
+  const _Place(
+    this.name,
+    this.latitude,
+    this.longitude, {
+    this.details = '',
+  });
 
   final String name;
   final double latitude;
   final double longitude;
+  final String details;
+
+  String get displayName => details.isEmpty ? name : '$name, $details';
 }
 
 const _places = <_Place>[
@@ -45,8 +57,10 @@ class _MatchScreenState extends State<MatchScreen> {
   final _destinationLatController = TextEditingController();
   final _destinationLngController = TextEditingController();
 
-  String _pickup = 'Ameerpet';
-  String _destination = 'Gachibowli';
+  _Place? _pickupPlace = _places.first;
+  _Place? _destinationPlace = _places[4];
+  String _pickupText = 'Ameerpet';
+  String _destinationText = 'Gachibowli';
   DateTime _departure = DateTime.now().add(const Duration(hours: 2));
   double _flexibility = 15;
   double _maxDetour = 5;
@@ -115,12 +129,6 @@ class _MatchScreenState extends State<MatchScreen> {
     });
   }
 
-  _Place get _selectedPickup =>
-      _places.firstWhere((place) => place.name == _pickup);
-
-  _Place get _selectedDestination =>
-      _places.firstWhere((place) => place.name == _destination);
-
   double _coordinate(TextEditingController controller, double fallback) {
     if (!_useCoordinates) return fallback;
     final parsed = double.tryParse(controller.text.trim());
@@ -132,25 +140,39 @@ class _MatchScreenState extends State<MatchScreen> {
 
   Future<void> _createAndMatch() async {
     await _run(() async {
-      final pickup = _selectedPickup;
-      final destination = _selectedDestination;
+      final pickupName = _pickupPlace?.displayName ?? _pickupText.trim();
+      final destinationName =
+          _destinationPlace?.displayName ?? _destinationText.trim();
+      if (pickupName.isEmpty || destinationName.isEmpty) {
+        throw const FormatException('Enter both a pickup and destination.');
+      }
+      if (!_useCoordinates &&
+          (_pickupPlace == null || _destinationPlace == null)) {
+        throw const FormatException(
+          'Choose a pickup and destination from the search suggestions.',
+        );
+      }
       final draft = RideRequestDraft(
         userName: _nameController.text.trim().isEmpty
             ? 'Rider'
             : _nameController.text.trim(),
-        pickupName: _useCoordinates ? 'Custom pickup' : pickup.name,
-        destinationName: _useCoordinates
-            ? 'Custom destination'
-            : destination.name,
-        pickupLat: _coordinate(_pickupLatController, pickup.latitude),
-        pickupLng: _coordinate(_pickupLngController, pickup.longitude),
+        pickupName: pickupName,
+        destinationName: destinationName,
+        pickupLat: _coordinate(
+          _pickupLatController,
+          _pickupPlace?.latitude ?? 0,
+        ),
+        pickupLng: _coordinate(
+          _pickupLngController,
+          _pickupPlace?.longitude ?? 0,
+        ),
         destinationLat: _coordinate(
           _destinationLatController,
-          destination.latitude,
+          _destinationPlace?.latitude ?? 0,
         ),
         destinationLng: _coordinate(
           _destinationLngController,
-          destination.longitude,
+          _destinationPlace?.longitude ?? 0,
         ),
         departureTime: _departure.toUtc(),
         flexibilityMinutes: _flexibility.round(),
@@ -463,23 +485,48 @@ class _MatchScreenState extends State<MatchScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            if (!_useCoordinates) ...[
-              _placeDropdown(
-                label: 'Pickup',
-                value: _pickup,
-                onChanged: (value) => setState(() => _pickup = value!),
-                icon: Icons.trip_origin,
+            _PlaceSearchField(
+              key: const ValueKey('pickup-search'),
+              label: 'Pickup',
+              icon: Icons.trip_origin,
+              value: _pickupText,
+              selected: _pickupPlace,
+              onTextChanged: (text) => setState(() {
+                _pickupText = text;
+                _pickupPlace = null;
+              }),
+              onSelected: (place) => setState(() {
+                _pickupPlace = place;
+                _pickupText = place.displayName;
+              }),
+            ),
+            const SizedBox(height: 10),
+            _PlaceSearchField(
+              key: const ValueKey('destination-search'),
+              label: 'Destination',
+              icon: Icons.location_on_outlined,
+              value: _destinationText,
+              selected: _destinationPlace,
+              onTextChanged: (text) => setState(() {
+                _destinationText = text;
+                _destinationPlace = null;
+              }),
+              onSelected: (place) => setState(() {
+                _destinationPlace = place;
+                _destinationText = place.displayName;
+              }),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(
+                'Search and select a result. © OpenStreetMap contributors · Photon',
+                style: TextStyle(fontSize: 11, color: Color(0xFF65716A)),
               ),
-              const SizedBox(height: 10),
-              _placeDropdown(
-                label: 'Destination',
-                value: _destination,
-                onChanged: (value) => setState(() => _destination = value!),
-                icon: Icons.location_on_outlined,
-              ),
-            ] else ...[
+            ),
+            if (_useCoordinates) ...[
+              const SizedBox(height: 8),
               const Text(
-                'Coordinates are checked by the server before saving.',
+                'Coordinates override the selected place. Use decimal degrees.',
                 style: TextStyle(fontSize: 12, color: Color(0xFF65716A)),
               ),
               const SizedBox(height: 8),
@@ -603,22 +650,6 @@ class _MatchScreenState extends State<MatchScreen> {
       ),
     );
   }
-
-  Widget _placeDropdown({
-    required String label,
-    required String value,
-    required ValueChanged<String?> onChanged,
-    required IconData icon,
-  }) => DropdownButtonFormField<String>(
-    initialValue: value,
-    isExpanded: true,
-    decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
-    items: [
-      for (final place in _places)
-        DropdownMenuItem(value: place.name, child: Text(place.name)),
-    ],
-    onChanged: onChanged,
-  );
 
   Widget _coordinatePair(
     String label,
@@ -1216,6 +1247,260 @@ class _EmptyState extends StatelessWidget {
         if (action != null) ...[const SizedBox(height: 10), action!],
       ],
     ),
+  );
+}
+
+class _PlaceSearchField extends StatefulWidget {
+  const _PlaceSearchField({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.value,
+    required this.selected,
+    required this.onTextChanged,
+    required this.onSelected,
+  });
+
+  final String label;
+  final IconData icon;
+  final String value;
+  final _Place? selected;
+  final ValueChanged<String> onTextChanged;
+  final ValueChanged<_Place> onSelected;
+
+  @override
+  State<_PlaceSearchField> createState() => _PlaceSearchFieldState();
+}
+
+class _PlaceSearchFieldState extends State<_PlaceSearchField> {
+  static DateTime _nextPhotonRequest = DateTime.fromMillisecondsSinceEpoch(0);
+
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.value,
+  );
+  Timer? _debounce;
+  List<_Place> _results = const [];
+  String? _error;
+  bool _loading = false;
+  int _searchGeneration = 0;
+
+  @override
+  void didUpdateWidget(covariant _PlaceSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value && widget.value != _controller.text) {
+      _controller.value = TextEditingValue(
+        text: widget.value,
+        selection: TextSelection.collapsed(offset: widget.value.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String query) {
+    widget.onTextChanged(query);
+    _debounce?.cancel();
+    final generation = ++_searchGeneration;
+    setState(() {
+      _results = const [];
+      _error = null;
+      _loading = false;
+    });
+    if (query.trim().length < 3) return;
+    _debounce = Timer(
+      const Duration(milliseconds: 700),
+      () => _search(query.trim(), generation),
+    );
+  }
+
+  Future<void> _search(String query, int generation) async {
+    final now = DateTime.now();
+    final requestSlot = _nextPhotonRequest.isAfter(now)
+        ? _nextPhotonRequest
+        : now;
+    _nextPhotonRequest = requestSlot.add(const Duration(seconds: 1));
+    final delay = requestSlot.difference(now);
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    if (!mounted || generation != _searchGeneration) return;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final uri = Uri.https('photon.komoot.io', '/api/', {
+        'q': query,
+        'limit': '6',
+        'lang': 'en',
+      });
+      final response = await http
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        throw const FormatException('The place search service is unavailable.');
+      }
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final features = body['features'] as List<dynamic>? ?? const [];
+      final places = <_Place>[];
+      for (final feature in features) {
+        if (feature is! Map<String, dynamic>) continue;
+        final geometry = feature['geometry'] as Map<String, dynamic>?;
+        final coordinates = geometry?['coordinates'] as List<dynamic>?;
+        final properties = feature['properties'] as Map<String, dynamic>?;
+        if (coordinates == null ||
+            coordinates.length < 2 ||
+            properties == null) {
+          continue;
+        }
+        final longitude = (coordinates[0] as num).toDouble();
+        final latitude = (coordinates[1] as num).toDouble();
+        if (!latitude.isFinite ||
+            !longitude.isFinite ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180) {
+          continue;
+        }
+        final name =
+            (properties['name'] ?? properties['street'] ?? properties['city'])
+                ?.toString()
+                .trim();
+        if (name == null || name.isEmpty) continue;
+        final locality = <String>[
+          properties['city']?.toString() ??
+              properties['district']?.toString() ??
+              properties['locality']?.toString() ??
+              properties['county']?.toString() ??
+              '',
+          properties['state']?.toString() ?? '',
+          properties['country']?.toString() ?? '',
+        ];
+        final details = locality
+            .where(
+              (part) =>
+                  part.isNotEmpty && part.toLowerCase() != name.toLowerCase(),
+            )
+            .toSet()
+            .join(', ');
+        places.add(
+          _Place(
+            name,
+            latitude,
+            longitude,
+            details: details,
+          ),
+        );
+      }
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _results = places;
+        _loading = false;
+        _error = places.isEmpty
+            ? 'No places found. Try a longer search.'
+            : null;
+      });
+    } catch (_) {
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _loading = false;
+        _error = 'Place search failed. Check your connection and try again.';
+      });
+    }
+  }
+
+  void _select(_Place place) {
+    _debounce?.cancel();
+    ++_searchGeneration;
+    _controller.value = TextEditingValue(
+      text: place.displayName,
+      selection: TextSelection.collapsed(offset: place.displayName.length),
+    );
+    setState(() {
+      _results = const [];
+      _error = null;
+      _loading = false;
+    });
+    widget.onSelected(place);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: _controller,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          labelText: widget.label,
+          hintText: 'Type a place or address',
+          prefixIcon: Icon(widget.icon),
+          suffixIcon: _loading
+              ? const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : IconButton(
+                  tooltip: 'Clear ${widget.label.toLowerCase()}',
+                  onPressed: () {
+                    _controller.clear();
+                    _onChanged('');
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                ),
+        ),
+        onChanged: _onChanged,
+        onSubmitted: (query) {
+          _debounce?.cancel();
+          if (query.trim().length >= 3) {
+            _search(query.trim(), _searchGeneration);
+          }
+        },
+      ),
+      if (_results.isNotEmpty)
+        Card(
+          margin: const EdgeInsets.only(top: 4),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < _results.length; i++) ...[
+                if (i > 0) const Divider(height: 1),
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.location_on_outlined, size: 20),
+                  title: Text(_results[i].name),
+                  subtitle: _results[i].details.isEmpty
+                      ? null
+                      : Text(_results[i].details),
+                  onTap: () => _select(_results[i]),
+                ),
+              ],
+            ],
+          ),
+        ),
+      if (_error != null)
+        Padding(
+          padding: const EdgeInsets.only(left: 12, top: 6),
+          child: Text(
+            _error!,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 12,
+            ),
+          ),
+        ),
+    ],
   );
 }
 

@@ -30,6 +30,7 @@ dependencies:
   flutter:
     sdk: flutter
   google_fonts: ^8.1.0
+  http: ^1.7.0
   linq_smartmatch_client:
     path: ../linq_smartmatch_client
   serverpod_auth_idp_flutter: 4.2.0

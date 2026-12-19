@@ -48,6 +48,13 @@ custom provider through deployment secrets, never a development callback.
 After sign-in, create a request and use **Add demo riders** to populate the
 sample candidate pool. Demo seeding is disabled in production.
 
+Pickup and destination fields search globally using Photon, an OpenStreetMap
+geocoder. Type at least three characters and select a suggestion to use its
+coordinates for matching. Search terms are sent to the public Photon service;
+the UI displays OpenStreetMap attribution. Its public endpoint is best-effort
+and intended for modest usage, not a production SLA. For higher traffic, proxy
+and cache searches through the server or deploy a dedicated geocoder.
+
 For a standalone local Flutter run, enable the demo-only controls explicitly:
 `flutter run --dart-define=SMARTMATCH_DEMO=true`. The Serverpod runner's
 development app already enables this flag. Normal and production builds omit
