@@ -938,6 +938,10 @@ class _MatchScreenState extends State<MatchScreen> {
               _RouteSummary(request: request),
               const SizedBox(height: 12),
               _SmartInsights(request: request),
+              if (request.status == 'confirmed') ...[
+                const SizedBox(height: 12),
+                const _BookingCelebration(),
+              ],
             ],
             if (request?.status == 'confirmed' && canCancel) ...[
               const SizedBox(height: 14),
@@ -1358,6 +1362,124 @@ class _SmartInsights extends StatelessWidget {
       ),
     );
   }
+}
+
+class _BookingCelebration extends StatefulWidget {
+  const _BookingCelebration();
+
+  @override
+  State<_BookingCelebration> createState() => _BookingCelebrationState();
+}
+
+class _BookingCelebrationState extends State<_BookingCelebration>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(16),
+    child: SizedBox(
+      height: 150,
+      width: double.infinity,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final progress = _controller.value;
+          return Stack(
+            children: [
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF0E4E43), Color(0xFF177762)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 18,
+                top: 14,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle,
+                      color: Color(0xFFBDF1D4),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      'Ride booked · your commute is in motion',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.95),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: -80 + progress * 430,
+                bottom: 43,
+                child: const Icon(
+                  Icons.directions_car_filled,
+                  color: Color(0xFFFFD166),
+                  size: 34,
+                ),
+              ),
+              Positioned(
+                left: 330 - progress * 430,
+                bottom: 22,
+                child: const Icon(
+                  Icons.two_wheeler,
+                  color: Color(0xFFFFA07A),
+                  size: 31,
+                ),
+              ),
+              Positioned(
+                left: 70 + progress * 250,
+                bottom: 17,
+                child: const Icon(
+                  Icons.directions_car,
+                  color: Color(0xFFE8FFF1),
+                  size: 26,
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  height: 19,
+                  color: const Color(0xFF073B35),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: List.generate(
+                      8,
+                      (index) => Container(
+                        width: 28,
+                        height: 2,
+                        color: const Color(0xFFBDF1D4).withValues(alpha: 0.65),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
 class _MatchCard extends StatelessWidget {
