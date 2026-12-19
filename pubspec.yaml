@@ -8,4 +8,4 @@ workspace:
   - linq_smartmatch_client
   - linq_smartmatch_server
   - linq_smartmatch_flutter
-  - packages/linq_matching\n
+  - packages/linq_matching
