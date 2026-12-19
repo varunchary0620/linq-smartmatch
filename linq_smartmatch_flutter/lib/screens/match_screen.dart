@@ -884,7 +884,7 @@ class _MatchScreenState extends State<MatchScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Ride type',
+              'Choose your vehicle',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -892,18 +892,52 @@ class _MatchScreenState extends State<MatchScreen> {
               segments: const [
                 ButtonSegment(
                   value: RideType.car,
-                  label: Text('Car'),
+                  label: Text('Car · up to 4'),
                   icon: Icon(Icons.directions_car_outlined),
                 ),
                 ButtonSegment(
                   value: RideType.bike,
-                  label: Text('Bike'),
+                  label: Text('Bike · 1 passenger'),
                   icon: Icon(Icons.two_wheeler_outlined),
                 ),
               ],
               selected: {_rideType},
               onSelectionChanged: (value) =>
                   setState(() => _rideType = value.first),
+            ),
+            const SizedBox(height: 8),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF7F2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFD2E9DD)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _rideType == RideType.car
+                        ? Icons.directions_car_filled_rounded
+                        : Icons.two_wheeler_rounded,
+                    color: const Color(0xFF146B58),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _rideType == RideType.car
+                          ? 'Car selected · shared ride for up to 4 passengers'
+                          : 'Bike selected · shared ride for 1 passenger',
+                      style: const TextStyle(
+                        color: Color(0xFF146B58),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
