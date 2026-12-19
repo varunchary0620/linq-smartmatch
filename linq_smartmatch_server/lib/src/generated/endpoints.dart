@@ -10,6 +10,8 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:linq_smartmatch_server/src/generated/ride_matching/ride_request.dart'
+    as _ihfo7tos;
 import 'package:linq_smartmatch_server/src/generated/ride_matching/ride_request_draft.dart'
     as _ip3hgilr;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -20,6 +22,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
+import '../ride_endpoint.dart' as _i89i3s87;
 import '../ride_matching/ride_match_endpoint.dart' as _i49f8lrj;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -51,6 +54,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'greeting',
+          null,
+        ),
+      'ride': _i89i3s87.RideEndpoint()
+        ..initialize(
+          server,
+          'ride',
           null,
         ),
       'rideMatch': _i49f8lrj.RideMatchEndpoint()
@@ -375,6 +384,144 @@ class Endpoints extends _is.EndpointDispatch {
                   (endpoints['greeting'] as _il624ik7.GreetingEndpoint).hello(
                     session,
                     params['name'],
+                  ),
+        ),
+      },
+    );
+    connectors['ride'] = _is.EndpointConnector(
+      name: 'ride',
+      endpoint: endpoints['ride']!,
+      methodConnectors: {
+        'createRideRequest': _is.MethodConnector(
+          name: 'createRideRequest',
+          params: {
+            'request': _is.ParameterDescription(
+              name: 'request',
+              type: _is.getType<_ihfo7tos.RideRequest>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['ride'] as _i89i3s87.RideEndpoint)
+                  .createRideRequest(
+                    session,
+                    params['request'],
+                  ),
+        ),
+        'getAvailableRideRequests': _is.MethodConnector(
+          name: 'getAvailableRideRequests',
+          params: {
+            'role': _is.ParameterDescription(
+              name: 'role',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'rideType': _is.ParameterDescription(
+              name: 'rideType',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['ride'] as _i89i3s87.RideEndpoint)
+                  .getAvailableRideRequests(
+                    session,
+                    role: params['role'],
+                    rideType: params['rideType'],
+                  ),
+        ),
+        'findMatches': _is.MethodConnector(
+          name: 'findMatches',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ride'] as _i89i3s87.RideEndpoint).findMatches(
+                    session,
+                    params['requestId'],
+                  ),
+        ),
+        'confirmRide': _is.MethodConnector(
+          name: 'confirmRide',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'candidateId': _is.ParameterDescription(
+              name: 'candidateId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ride'] as _i89i3s87.RideEndpoint).confirmRide(
+                    session,
+                    params['requestId'],
+                    params['candidateId'],
+                  ),
+        ),
+        'cancelRide': _is.MethodConnector(
+          name: 'cancelRide',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ride'] as _i89i3s87.RideEndpoint).cancelRide(
+                    session,
+                    params['requestId'],
+                  ),
+        ),
+        'getBackupMatches': _is.MethodConnector(
+          name: 'getBackupMatches',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'cancelledPartnerId': _is.ParameterDescription(
+              name: 'cancelledPartnerId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['ride'] as _i89i3s87.RideEndpoint)
+                  .getBackupMatches(
+                    session,
+                    params['requestId'],
+                    params['cancelledPartnerId'],
                   ),
         ),
       },

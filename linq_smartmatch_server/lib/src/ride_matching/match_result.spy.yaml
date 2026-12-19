@@ -2,12 +2,16 @@ class: MatchResult
 fields:
   candidateId: int
   candidateName: String
+  ### Canonical contract alias for score.
+  matchScore: double
   score: double
   routeScore: double
   timeScore: double
   detourScore: double
   reliabilityScore: double
   detourKm: double
+  ### Canonical contract alias for detourKm.
+  estimatedDetourKm: double
   detourBearerId: int?
   pickupDistanceKm: double
   destinationDistanceKm: double

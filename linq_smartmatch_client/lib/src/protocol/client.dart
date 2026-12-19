@@ -376,6 +376,78 @@ class EndpointGreeting extends _isc.EndpointRef {
       );
 }
 
+/// Canonical ride API used by the Flutter client.
+///
+/// The older `rideMatch` endpoint remains available for the existing app.
+/// This endpoint uses the shared available/confirmed/cancelled contract and
+/// delegates all ranking to Member 2's pure matching engine.
+/// {@category Endpoint}
+class EndpointRide extends _isc.EndpointRef {
+  EndpointRide(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'ride';
+
+  /// Creates a request. Client id, status, owner and reliability are ignored.
+  _ida.Future<_is9l2273.RideRequest> createRideRequest(
+    _is9l2273.RideRequest request,
+  ) => caller.callServerEndpoint<_is9l2273.RideRequest>(
+    'ride',
+    'createRideRequest',
+    {'request': request},
+  );
+
+  _ida.Future<List<_is9l2273.RideRequest>> getAvailableRideRequests({
+    String? role,
+    String? rideType,
+  }) => caller.callServerEndpoint<List<_is9l2273.RideRequest>>(
+    'ride',
+    'getAvailableRideRequests',
+    {
+      'role': role,
+      'rideType': rideType,
+    },
+  );
+
+  _ida.Future<List<_iszfdnlf.MatchResult>> findMatches(int requestId) =>
+      caller.callServerEndpoint<List<_iszfdnlf.MatchResult>>(
+        'ride',
+        'findMatches',
+        {'requestId': requestId},
+      );
+
+  _ida.Future<_is9l2273.RideRequest> confirmRide(
+    int requestId,
+    int candidateId,
+  ) => caller.callServerEndpoint<_is9l2273.RideRequest>(
+    'ride',
+    'confirmRide',
+    {
+      'requestId': requestId,
+      'candidateId': candidateId,
+    },
+  );
+
+  _ida.Future<_is9l2273.RideRequest> cancelRide(int requestId) =>
+      caller.callServerEndpoint<_is9l2273.RideRequest>(
+        'ride',
+        'cancelRide',
+        {'requestId': requestId},
+      );
+
+  _ida.Future<List<_iszfdnlf.MatchResult>> getBackupMatches(
+    int requestId,
+    int cancelledPartnerId,
+  ) => caller.callServerEndpoint<List<_iszfdnlf.MatchResult>>(
+    'ride',
+    'getBackupMatches',
+    {
+      'requestId': requestId,
+      'cancelledPartnerId': cancelledPartnerId,
+    },
+  );
+}
+
 /// Authenticated ride matching API.
 ///
 /// The matching engine is deliberately a separate, pure-Dart package so the
@@ -505,6 +577,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
+  late final EndpointRide ride = EndpointRide(this);
+
   late final EndpointRideMatch rideMatch = EndpointRideMatch(this);
 
   late final Modules modules = Modules(this);
@@ -514,6 +588,7 @@ class Client extends _isc.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'greeting': greeting,
+    'ride': ride,
     'rideMatch': rideMatch,
   };
 

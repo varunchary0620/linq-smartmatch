@@ -109,6 +109,12 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'String',
         ),
         _isp.ColumnDefinition(
+          name: 'role',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
           name: 'pickupName',
           columnType: _isp.ColumnType.text,
           isNullable: false,
@@ -116,6 +122,12 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'destinationName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'dropName',
           columnType: _isp.ColumnType.text,
           isNullable: false,
           dartType: 'String',
@@ -133,6 +145,18 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'double',
         ),
         _isp.ColumnDefinition(
+          name: 'pickupLatitude',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'pickupLongitude',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
           name: 'destinationLat',
           columnType: _isp.ColumnType.doublePrecision,
           isNullable: false,
@@ -140,6 +164,18 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'destinationLng',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'dropLatitude',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'dropLongitude',
           columnType: _isp.ColumnType.doublePrecision,
           isNullable: false,
           dartType: 'double',
@@ -175,6 +211,18 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'bool',
         ),
         _isp.ColumnDefinition(
+          name: 'recurring',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'reliabilityScore',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
           name: 'status',
           columnType: _isp.ColumnType.text,
           isNullable: false,
@@ -200,6 +248,12 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'matchedRequestId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'confirmedPartnerId',
           columnType: _isp.ColumnType.bigint,
           isNullable: true,
           dartType: 'int?',

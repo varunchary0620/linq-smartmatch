@@ -15,6 +15,13 @@ jwtRefresh:
   - refreshAccessToken:
 greeting:
   - hello:
+ride:
+  - createRideRequest:
+  - getAvailableRideRequests:
+  - findMatches:
+  - confirmRide:
+  - cancelRide:
+  - getBackupMatches:
 rideMatch:
   - createRequest:
   - listMyRequests:

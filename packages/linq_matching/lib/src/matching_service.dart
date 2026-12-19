@@ -62,7 +62,7 @@ class MatchingService {
   MatchResult evaluate(RideRequest request, RideRequest candidate) {
     final reasons = <String>[];
 
-    if (candidate.status != 'open') {
+    if (candidate.status != 'open' && candidate.status != 'available') {
       reasons.add('candidate is not open (status: ${candidate.status})');
     }
     if (request.rideType != candidate.rideType) {

@@ -3,22 +3,35 @@ table: ride_request
 fields:
   ownerUserId: String
   userName: String
+  ### "driver" or "passenger".
+  role: String
   pickupName: String
   destinationName: String
+  ### Canonical contract alias for destinationName.
+  dropName: String
   pickupLat: double
   pickupLng: double
+  ### Canonical contract aliases for pickup coordinates.
+  pickupLatitude: double
+  pickupLongitude: double
   destinationLat: double
   destinationLng: double
+  dropLatitude: double
+  dropLongitude: double
   departureTime: DateTime
   flexibilityMinutes: int
   maxDetourKm: double
   rideType: protocol:RideType
   isRecurring: bool
+  recurring: bool
+  ### Server-set reliability score in the canonical contract.
+  reliabilityScore: double
   status: String
   completedRides: int
   cancelledRides: int
   noShows: int
   matchedRequestId: int?
+  confirmedPartnerId: int?
   excludedRequestIds: List<int>?
 indexes:
   ride_request_status_idx:

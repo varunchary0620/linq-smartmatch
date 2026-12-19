@@ -22,22 +22,31 @@ abstract class RideRequest
     this.id,
     required this.ownerUserId,
     required this.userName,
+    required this.role,
     required this.pickupName,
     required this.destinationName,
+    required this.dropName,
     required this.pickupLat,
     required this.pickupLng,
+    required this.pickupLatitude,
+    required this.pickupLongitude,
     required this.destinationLat,
     required this.destinationLng,
+    required this.dropLatitude,
+    required this.dropLongitude,
     required this.departureTime,
     required this.flexibilityMinutes,
     required this.maxDetourKm,
     required this.rideType,
     required this.isRecurring,
+    required this.recurring,
+    required this.reliabilityScore,
     required this.status,
     required this.completedRides,
     required this.cancelledRides,
     required this.noShows,
     this.matchedRequestId,
+    this.confirmedPartnerId,
     this.excludedRequestIds,
   });
 
@@ -45,22 +54,31 @@ abstract class RideRequest
     int? id,
     required String ownerUserId,
     required String userName,
+    required String role,
     required String pickupName,
     required String destinationName,
+    required String dropName,
     required double pickupLat,
     required double pickupLng,
+    required double pickupLatitude,
+    required double pickupLongitude,
     required double destinationLat,
     required double destinationLng,
+    required double dropLatitude,
+    required double dropLongitude,
     required DateTime departureTime,
     required int flexibilityMinutes,
     required double maxDetourKm,
     required _i22gloro.RideType rideType,
     required bool isRecurring,
+    required bool recurring,
+    required double reliabilityScore,
     required String status,
     required int completedRides,
     required int cancelledRides,
     required int noShows,
     int? matchedRequestId,
+    int? confirmedPartnerId,
     List<int>? excludedRequestIds,
   }) = _RideRequestImpl;
 
@@ -69,12 +87,18 @@ abstract class RideRequest
       id: jsonSerialization['id'] as int?,
       ownerUserId: jsonSerialization['ownerUserId'] as String,
       userName: jsonSerialization['userName'] as String,
+      role: jsonSerialization['role'] as String,
       pickupName: jsonSerialization['pickupName'] as String,
       destinationName: jsonSerialization['destinationName'] as String,
+      dropName: jsonSerialization['dropName'] as String,
       pickupLat: (jsonSerialization['pickupLat'] as num).toDouble(),
       pickupLng: (jsonSerialization['pickupLng'] as num).toDouble(),
+      pickupLatitude: (jsonSerialization['pickupLatitude'] as num).toDouble(),
+      pickupLongitude: (jsonSerialization['pickupLongitude'] as num).toDouble(),
       destinationLat: (jsonSerialization['destinationLat'] as num).toDouble(),
       destinationLng: (jsonSerialization['destinationLng'] as num).toDouble(),
+      dropLatitude: (jsonSerialization['dropLatitude'] as num).toDouble(),
+      dropLongitude: (jsonSerialization['dropLongitude'] as num).toDouble(),
       departureTime: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['departureTime'],
       ),
@@ -86,11 +110,15 @@ abstract class RideRequest
       isRecurring: _is.BoolJsonExtension.fromJson(
         jsonSerialization['isRecurring'],
       ),
+      recurring: _is.BoolJsonExtension.fromJson(jsonSerialization['recurring']),
+      reliabilityScore: (jsonSerialization['reliabilityScore'] as num)
+          .toDouble(),
       status: jsonSerialization['status'] as String,
       completedRides: jsonSerialization['completedRides'] as int,
       cancelledRides: jsonSerialization['cancelledRides'] as int,
       noShows: jsonSerialization['noShows'] as int,
       matchedRequestId: jsonSerialization['matchedRequestId'] as int?,
+      confirmedPartnerId: jsonSerialization['confirmedPartnerId'] as int?,
       excludedRequestIds: jsonSerialization['excludedRequestIds'] == null
           ? null
           : _if46erev.Protocol().deserialize<List<int>>(
@@ -110,17 +138,32 @@ abstract class RideRequest
 
   String userName;
 
+  /// "driver" or "passenger".
+  String role;
+
   String pickupName;
 
   String destinationName;
+
+  /// Canonical contract alias for destinationName.
+  String dropName;
 
   double pickupLat;
 
   double pickupLng;
 
+  /// Canonical contract aliases for pickup coordinates.
+  double pickupLatitude;
+
+  double pickupLongitude;
+
   double destinationLat;
 
   double destinationLng;
+
+  double dropLatitude;
+
+  double dropLongitude;
 
   DateTime departureTime;
 
@@ -132,6 +175,11 @@ abstract class RideRequest
 
   bool isRecurring;
 
+  bool recurring;
+
+  /// Server-set reliability score in the canonical contract.
+  double reliabilityScore;
+
   String status;
 
   int completedRides;
@@ -141,6 +189,8 @@ abstract class RideRequest
   int noShows;
 
   int? matchedRequestId;
+
+  int? confirmedPartnerId;
 
   List<int>? excludedRequestIds;
 
@@ -154,22 +204,31 @@ abstract class RideRequest
     int? id,
     String? ownerUserId,
     String? userName,
+    String? role,
     String? pickupName,
     String? destinationName,
+    String? dropName,
     double? pickupLat,
     double? pickupLng,
+    double? pickupLatitude,
+    double? pickupLongitude,
     double? destinationLat,
     double? destinationLng,
+    double? dropLatitude,
+    double? dropLongitude,
     DateTime? departureTime,
     int? flexibilityMinutes,
     double? maxDetourKm,
     _i22gloro.RideType? rideType,
     bool? isRecurring,
+    bool? recurring,
+    double? reliabilityScore,
     String? status,
     int? completedRides,
     int? cancelledRides,
     int? noShows,
     int? matchedRequestId,
+    int? confirmedPartnerId,
     List<int>? excludedRequestIds = const _is.$UndefinedList<int>(),
   });
   @override
@@ -179,22 +238,31 @@ abstract class RideRequest
       if (id != null) 'id': id,
       'ownerUserId': ownerUserId,
       'userName': userName,
+      'role': role,
       'pickupName': pickupName,
       'destinationName': destinationName,
+      'dropName': dropName,
       'pickupLat': pickupLat,
       'pickupLng': pickupLng,
+      'pickupLatitude': pickupLatitude,
+      'pickupLongitude': pickupLongitude,
       'destinationLat': destinationLat,
       'destinationLng': destinationLng,
+      'dropLatitude': dropLatitude,
+      'dropLongitude': dropLongitude,
       'departureTime': departureTime.toJson(),
       'flexibilityMinutes': flexibilityMinutes,
       'maxDetourKm': maxDetourKm,
       'rideType': rideType.toJson(),
       'isRecurring': isRecurring,
+      'recurring': recurring,
+      'reliabilityScore': reliabilityScore,
       'status': status,
       'completedRides': completedRides,
       'cancelledRides': cancelledRides,
       'noShows': noShows,
       if (matchedRequestId != null) 'matchedRequestId': matchedRequestId,
+      if (confirmedPartnerId != null) 'confirmedPartnerId': confirmedPartnerId,
       if (excludedRequestIds != null)
         'excludedRequestIds': excludedRequestIds?.toJson(),
     };
@@ -207,22 +275,31 @@ abstract class RideRequest
       if (id != null) 'id': id,
       'ownerUserId': ownerUserId,
       'userName': userName,
+      'role': role,
       'pickupName': pickupName,
       'destinationName': destinationName,
+      'dropName': dropName,
       'pickupLat': pickupLat,
       'pickupLng': pickupLng,
+      'pickupLatitude': pickupLatitude,
+      'pickupLongitude': pickupLongitude,
       'destinationLat': destinationLat,
       'destinationLng': destinationLng,
+      'dropLatitude': dropLatitude,
+      'dropLongitude': dropLongitude,
       'departureTime': departureTime.toJson(),
       'flexibilityMinutes': flexibilityMinutes,
       'maxDetourKm': maxDetourKm,
       'rideType': rideType.toJson(),
       'isRecurring': isRecurring,
+      'recurring': recurring,
+      'reliabilityScore': reliabilityScore,
       'status': status,
       'completedRides': completedRides,
       'cancelledRides': cancelledRides,
       'noShows': noShows,
       if (matchedRequestId != null) 'matchedRequestId': matchedRequestId,
+      if (confirmedPartnerId != null) 'confirmedPartnerId': confirmedPartnerId,
       if (excludedRequestIds != null)
         'excludedRequestIds': excludedRequestIds?.toJson(),
     };
@@ -263,43 +340,61 @@ class _RideRequestImpl extends RideRequest {
     int? id,
     required String ownerUserId,
     required String userName,
+    required String role,
     required String pickupName,
     required String destinationName,
+    required String dropName,
     required double pickupLat,
     required double pickupLng,
+    required double pickupLatitude,
+    required double pickupLongitude,
     required double destinationLat,
     required double destinationLng,
+    required double dropLatitude,
+    required double dropLongitude,
     required DateTime departureTime,
     required int flexibilityMinutes,
     required double maxDetourKm,
     required _i22gloro.RideType rideType,
     required bool isRecurring,
+    required bool recurring,
+    required double reliabilityScore,
     required String status,
     required int completedRides,
     required int cancelledRides,
     required int noShows,
     int? matchedRequestId,
+    int? confirmedPartnerId,
     List<int>? excludedRequestIds,
   }) : super._(
          id: id,
          ownerUserId: ownerUserId,
          userName: userName,
+         role: role,
          pickupName: pickupName,
          destinationName: destinationName,
+         dropName: dropName,
          pickupLat: pickupLat,
          pickupLng: pickupLng,
+         pickupLatitude: pickupLatitude,
+         pickupLongitude: pickupLongitude,
          destinationLat: destinationLat,
          destinationLng: destinationLng,
+         dropLatitude: dropLatitude,
+         dropLongitude: dropLongitude,
          departureTime: departureTime,
          flexibilityMinutes: flexibilityMinutes,
          maxDetourKm: maxDetourKm,
          rideType: rideType,
          isRecurring: isRecurring,
+         recurring: recurring,
+         reliabilityScore: reliabilityScore,
          status: status,
          completedRides: completedRides,
          cancelledRides: cancelledRides,
          noShows: noShows,
          matchedRequestId: matchedRequestId,
+         confirmedPartnerId: confirmedPartnerId,
          excludedRequestIds: excludedRequestIds,
        );
 
@@ -311,39 +406,56 @@ class _RideRequestImpl extends RideRequest {
     Object? id = _Undefined,
     String? ownerUserId,
     String? userName,
+    String? role,
     String? pickupName,
     String? destinationName,
+    String? dropName,
     double? pickupLat,
     double? pickupLng,
+    double? pickupLatitude,
+    double? pickupLongitude,
     double? destinationLat,
     double? destinationLng,
+    double? dropLatitude,
+    double? dropLongitude,
     DateTime? departureTime,
     int? flexibilityMinutes,
     double? maxDetourKm,
     _i22gloro.RideType? rideType,
     bool? isRecurring,
+    bool? recurring,
+    double? reliabilityScore,
     String? status,
     int? completedRides,
     int? cancelledRides,
     int? noShows,
     Object? matchedRequestId = _Undefined,
+    Object? confirmedPartnerId = _Undefined,
     List<int>? excludedRequestIds = const _is.$UndefinedList<int>(),
   }) {
     return RideRequest(
       id: id is int? ? id : this.id,
       ownerUserId: ownerUserId ?? this.ownerUserId,
       userName: userName ?? this.userName,
+      role: role ?? this.role,
       pickupName: pickupName ?? this.pickupName,
       destinationName: destinationName ?? this.destinationName,
+      dropName: dropName ?? this.dropName,
       pickupLat: pickupLat ?? this.pickupLat,
       pickupLng: pickupLng ?? this.pickupLng,
+      pickupLatitude: pickupLatitude ?? this.pickupLatitude,
+      pickupLongitude: pickupLongitude ?? this.pickupLongitude,
       destinationLat: destinationLat ?? this.destinationLat,
       destinationLng: destinationLng ?? this.destinationLng,
+      dropLatitude: dropLatitude ?? this.dropLatitude,
+      dropLongitude: dropLongitude ?? this.dropLongitude,
       departureTime: departureTime ?? this.departureTime,
       flexibilityMinutes: flexibilityMinutes ?? this.flexibilityMinutes,
       maxDetourKm: maxDetourKm ?? this.maxDetourKm,
       rideType: rideType ?? this.rideType,
       isRecurring: isRecurring ?? this.isRecurring,
+      recurring: recurring ?? this.recurring,
+      reliabilityScore: reliabilityScore ?? this.reliabilityScore,
       status: status ?? this.status,
       completedRides: completedRides ?? this.completedRides,
       cancelledRides: cancelledRides ?? this.cancelledRides,
@@ -351,6 +463,9 @@ class _RideRequestImpl extends RideRequest {
       matchedRequestId: matchedRequestId is int?
           ? matchedRequestId
           : this.matchedRequestId,
+      confirmedPartnerId: confirmedPartnerId is int?
+          ? confirmedPartnerId
+          : this.confirmedPartnerId,
       excludedRequestIds: excludedRequestIds is _is.UndefinedSentinel
           ? this.excludedRequestIds?.map((e0) => e0).toList()
           : excludedRequestIds,
@@ -371,6 +486,11 @@ class RideRequestUpdateTable extends _is.UpdateTable<RideRequestTable> {
     value,
   );
 
+  _is.ColumnValue<String, String> role(String value) => _is.ColumnValue(
+    table.role,
+    value,
+  );
+
   _is.ColumnValue<String, String> pickupName(String value) => _is.ColumnValue(
     table.pickupName,
     value,
@@ -382,6 +502,11 @@ class RideRequestUpdateTable extends _is.UpdateTable<RideRequestTable> {
         value,
       );
 
+  _is.ColumnValue<String, String> dropName(String value) => _is.ColumnValue(
+    table.dropName,
+    value,
+  );
+
   _is.ColumnValue<double, double> pickupLat(double value) => _is.ColumnValue(
     table.pickupLat,
     value,
@@ -392,6 +517,18 @@ class RideRequestUpdateTable extends _is.UpdateTable<RideRequestTable> {
     value,
   );
 
+  _is.ColumnValue<double, double> pickupLatitude(double value) =>
+      _is.ColumnValue(
+        table.pickupLatitude,
+        value,
+      );
+
+  _is.ColumnValue<double, double> pickupLongitude(double value) =>
+      _is.ColumnValue(
+        table.pickupLongitude,
+        value,
+      );
+
   _is.ColumnValue<double, double> destinationLat(double value) =>
       _is.ColumnValue(
         table.destinationLat,
@@ -401,6 +538,17 @@ class RideRequestUpdateTable extends _is.UpdateTable<RideRequestTable> {
   _is.ColumnValue<double, double> destinationLng(double value) =>
       _is.ColumnValue(
         table.destinationLng,
+        value,
+      );
+
+  _is.ColumnValue<double, double> dropLatitude(double value) => _is.ColumnValue(
+    table.dropLatitude,
+    value,
+  );
+
+  _is.ColumnValue<double, double> dropLongitude(double value) =>
+      _is.ColumnValue(
+        table.dropLongitude,
         value,
       );
 
@@ -432,6 +580,17 @@ class RideRequestUpdateTable extends _is.UpdateTable<RideRequestTable> {
     value,
   );
 
+  _is.ColumnValue<bool, bool> recurring(bool value) => _is.ColumnValue(
+    table.recurring,
+    value,
+  );
+
+  _is.ColumnValue<double, double> reliabilityScore(double value) =>
+      _is.ColumnValue(
+        table.reliabilityScore,
+        value,
+      );
+
   _is.ColumnValue<String, String> status(String value) => _is.ColumnValue(
     table.status,
     value,
@@ -457,6 +616,11 @@ class RideRequestUpdateTable extends _is.UpdateTable<RideRequestTable> {
     value,
   );
 
+  _is.ColumnValue<int, int> confirmedPartnerId(int? value) => _is.ColumnValue(
+    table.confirmedPartnerId,
+    value,
+  );
+
   _is.ColumnValue<List<int>, List<int>> excludedRequestIds(List<int>? value) =>
       _is.ColumnValue(
         table.excludedRequestIds,
@@ -475,12 +639,20 @@ class RideRequestTable extends _is.Table<int?> {
       'userName',
       this,
     );
+    role = _is.ColumnString(
+      'role',
+      this,
+    );
     pickupName = _is.ColumnString(
       'pickupName',
       this,
     );
     destinationName = _is.ColumnString(
       'destinationName',
+      this,
+    );
+    dropName = _is.ColumnString(
+      'dropName',
       this,
     );
     pickupLat = _is.ColumnDouble(
@@ -491,12 +663,28 @@ class RideRequestTable extends _is.Table<int?> {
       'pickupLng',
       this,
     );
+    pickupLatitude = _is.ColumnDouble(
+      'pickupLatitude',
+      this,
+    );
+    pickupLongitude = _is.ColumnDouble(
+      'pickupLongitude',
+      this,
+    );
     destinationLat = _is.ColumnDouble(
       'destinationLat',
       this,
     );
     destinationLng = _is.ColumnDouble(
       'destinationLng',
+      this,
+    );
+    dropLatitude = _is.ColumnDouble(
+      'dropLatitude',
+      this,
+    );
+    dropLongitude = _is.ColumnDouble(
+      'dropLongitude',
       this,
     );
     departureTime = _is.ColumnDateTime(
@@ -520,6 +708,14 @@ class RideRequestTable extends _is.Table<int?> {
       'isRecurring',
       this,
     );
+    recurring = _is.ColumnBool(
+      'recurring',
+      this,
+    );
+    reliabilityScore = _is.ColumnDouble(
+      'reliabilityScore',
+      this,
+    );
     status = _is.ColumnString(
       'status',
       this,
@@ -540,6 +736,10 @@ class RideRequestTable extends _is.Table<int?> {
       'matchedRequestId',
       this,
     );
+    confirmedPartnerId = _is.ColumnInt(
+      'confirmedPartnerId',
+      this,
+    );
     excludedRequestIds = _is.ColumnSerializable<List<int>>(
       'excludedRequestIds',
       this,
@@ -552,17 +752,32 @@ class RideRequestTable extends _is.Table<int?> {
 
   late final _is.ColumnString userName;
 
+  /// "driver" or "passenger".
+  late final _is.ColumnString role;
+
   late final _is.ColumnString pickupName;
 
   late final _is.ColumnString destinationName;
+
+  /// Canonical contract alias for destinationName.
+  late final _is.ColumnString dropName;
 
   late final _is.ColumnDouble pickupLat;
 
   late final _is.ColumnDouble pickupLng;
 
+  /// Canonical contract aliases for pickup coordinates.
+  late final _is.ColumnDouble pickupLatitude;
+
+  late final _is.ColumnDouble pickupLongitude;
+
   late final _is.ColumnDouble destinationLat;
 
   late final _is.ColumnDouble destinationLng;
+
+  late final _is.ColumnDouble dropLatitude;
+
+  late final _is.ColumnDouble dropLongitude;
 
   late final _is.ColumnDateTime departureTime;
 
@@ -574,6 +789,11 @@ class RideRequestTable extends _is.Table<int?> {
 
   late final _is.ColumnBool isRecurring;
 
+  late final _is.ColumnBool recurring;
+
+  /// Server-set reliability score in the canonical contract.
+  late final _is.ColumnDouble reliabilityScore;
+
   late final _is.ColumnString status;
 
   late final _is.ColumnInt completedRides;
@@ -584,6 +804,8 @@ class RideRequestTable extends _is.Table<int?> {
 
   late final _is.ColumnInt matchedRequestId;
 
+  late final _is.ColumnInt confirmedPartnerId;
+
   late final _is.ColumnSerializable<List<int>> excludedRequestIds;
 
   @override
@@ -591,22 +813,31 @@ class RideRequestTable extends _is.Table<int?> {
     id,
     ownerUserId,
     userName,
+    role,
     pickupName,
     destinationName,
+    dropName,
     pickupLat,
     pickupLng,
+    pickupLatitude,
+    pickupLongitude,
     destinationLat,
     destinationLng,
+    dropLatitude,
+    dropLongitude,
     departureTime,
     flexibilityMinutes,
     maxDetourKm,
     rideType,
     isRecurring,
+    recurring,
+    reliabilityScore,
     status,
     completedRides,
     cancelledRides,
     noShows,
     matchedRequestId,
+    confirmedPartnerId,
     excludedRequestIds,
   ];
 }

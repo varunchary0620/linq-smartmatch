@@ -19,12 +19,14 @@ abstract class MatchResult
   MatchResult._({
     required this.candidateId,
     required this.candidateName,
+    required this.matchScore,
     required this.score,
     required this.routeScore,
     required this.timeScore,
     required this.detourScore,
     required this.reliabilityScore,
     required this.detourKm,
+    required this.estimatedDetourKm,
     this.detourBearerId,
     required this.pickupDistanceKm,
     required this.destinationDistanceKm,
@@ -39,12 +41,14 @@ abstract class MatchResult
   factory MatchResult({
     required int candidateId,
     required String candidateName,
+    required double matchScore,
     required double score,
     required double routeScore,
     required double timeScore,
     required double detourScore,
     required double reliabilityScore,
     required double detourKm,
+    required double estimatedDetourKm,
     int? detourBearerId,
     required double pickupDistanceKm,
     required double destinationDistanceKm,
@@ -60,6 +64,7 @@ abstract class MatchResult
     return MatchResult(
       candidateId: jsonSerialization['candidateId'] as int,
       candidateName: jsonSerialization['candidateName'] as String,
+      matchScore: (jsonSerialization['matchScore'] as num).toDouble(),
       score: (jsonSerialization['score'] as num).toDouble(),
       routeScore: (jsonSerialization['routeScore'] as num).toDouble(),
       timeScore: (jsonSerialization['timeScore'] as num).toDouble(),
@@ -67,6 +72,8 @@ abstract class MatchResult
       reliabilityScore: (jsonSerialization['reliabilityScore'] as num)
           .toDouble(),
       detourKm: (jsonSerialization['detourKm'] as num).toDouble(),
+      estimatedDetourKm: (jsonSerialization['estimatedDetourKm'] as num)
+          .toDouble(),
       detourBearerId: jsonSerialization['detourBearerId'] as int?,
       pickupDistanceKm: (jsonSerialization['pickupDistanceKm'] as num)
           .toDouble(),
@@ -91,6 +98,9 @@ abstract class MatchResult
 
   String candidateName;
 
+  /// Canonical contract alias for score.
+  double matchScore;
+
   double score;
 
   double routeScore;
@@ -102,6 +112,9 @@ abstract class MatchResult
   double reliabilityScore;
 
   double detourKm;
+
+  /// Canonical contract alias for detourKm.
+  double estimatedDetourKm;
 
   int? detourBearerId;
 
@@ -127,12 +140,14 @@ abstract class MatchResult
   MatchResult copyWith({
     int? candidateId,
     String? candidateName,
+    double? matchScore,
     double? score,
     double? routeScore,
     double? timeScore,
     double? detourScore,
     double? reliabilityScore,
     double? detourKm,
+    double? estimatedDetourKm,
     int? detourBearerId,
     double? pickupDistanceKm,
     double? destinationDistanceKm,
@@ -149,12 +164,14 @@ abstract class MatchResult
       '__className__': 'MatchResult',
       'candidateId': candidateId,
       'candidateName': candidateName,
+      'matchScore': matchScore,
       'score': score,
       'routeScore': routeScore,
       'timeScore': timeScore,
       'detourScore': detourScore,
       'reliabilityScore': reliabilityScore,
       'detourKm': detourKm,
+      'estimatedDetourKm': estimatedDetourKm,
       if (detourBearerId != null) 'detourBearerId': detourBearerId,
       'pickupDistanceKm': pickupDistanceKm,
       'destinationDistanceKm': destinationDistanceKm,
@@ -173,12 +190,14 @@ abstract class MatchResult
       '__className__': 'MatchResult',
       'candidateId': candidateId,
       'candidateName': candidateName,
+      'matchScore': matchScore,
       'score': score,
       'routeScore': routeScore,
       'timeScore': timeScore,
       'detourScore': detourScore,
       'reliabilityScore': reliabilityScore,
       'detourKm': detourKm,
+      'estimatedDetourKm': estimatedDetourKm,
       if (detourBearerId != null) 'detourBearerId': detourBearerId,
       'pickupDistanceKm': pickupDistanceKm,
       'destinationDistanceKm': destinationDistanceKm,
@@ -203,12 +222,14 @@ class _MatchResultImpl extends MatchResult {
   _MatchResultImpl({
     required int candidateId,
     required String candidateName,
+    required double matchScore,
     required double score,
     required double routeScore,
     required double timeScore,
     required double detourScore,
     required double reliabilityScore,
     required double detourKm,
+    required double estimatedDetourKm,
     int? detourBearerId,
     required double pickupDistanceKm,
     required double destinationDistanceKm,
@@ -221,12 +242,14 @@ class _MatchResultImpl extends MatchResult {
   }) : super._(
          candidateId: candidateId,
          candidateName: candidateName,
+         matchScore: matchScore,
          score: score,
          routeScore: routeScore,
          timeScore: timeScore,
          detourScore: detourScore,
          reliabilityScore: reliabilityScore,
          detourKm: detourKm,
+         estimatedDetourKm: estimatedDetourKm,
          detourBearerId: detourBearerId,
          pickupDistanceKm: pickupDistanceKm,
          destinationDistanceKm: destinationDistanceKm,
@@ -245,12 +268,14 @@ class _MatchResultImpl extends MatchResult {
   MatchResult copyWith({
     int? candidateId,
     String? candidateName,
+    double? matchScore,
     double? score,
     double? routeScore,
     double? timeScore,
     double? detourScore,
     double? reliabilityScore,
     double? detourKm,
+    double? estimatedDetourKm,
     Object? detourBearerId = _Undefined,
     double? pickupDistanceKm,
     double? destinationDistanceKm,
@@ -264,12 +289,14 @@ class _MatchResultImpl extends MatchResult {
     return MatchResult(
       candidateId: candidateId ?? this.candidateId,
       candidateName: candidateName ?? this.candidateName,
+      matchScore: matchScore ?? this.matchScore,
       score: score ?? this.score,
       routeScore: routeScore ?? this.routeScore,
       timeScore: timeScore ?? this.timeScore,
       detourScore: detourScore ?? this.detourScore,
       reliabilityScore: reliabilityScore ?? this.reliabilityScore,
       detourKm: detourKm ?? this.detourKm,
+      estimatedDetourKm: estimatedDetourKm ?? this.estimatedDetourKm,
       detourBearerId: detourBearerId is int?
           ? detourBearerId
           : this.detourBearerId,
