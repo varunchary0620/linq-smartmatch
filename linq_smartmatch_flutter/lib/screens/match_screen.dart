@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
@@ -715,6 +716,8 @@ class _MatchScreenState extends State<MatchScreen> {
             if (request != null) ...[
               const SizedBox(height: 12),
               _RouteSummary(request: request),
+              const SizedBox(height: 12),
+              _SmartInsights(request: request),
             ],
             if (request?.status == 'confirmed' && canCancel) ...[
               const SizedBox(height: 14),
@@ -989,6 +992,109 @@ class _RouteSummary extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _SmartInsights extends StatelessWidget {
+  const _SmartInsights({required this.request});
+
+  final RideRequest request;
+
+  double _distanceKm() {
+    const earthRadiusKm = 6371.0;
+    final lat1 = request.pickupLat * math.pi / 180;
+    final lat2 = request.destinationLat * math.pi / 180;
+    final dLat = (request.destinationLat - request.pickupLat) * math.pi / 180;
+    final dLng = (request.destinationLng - request.pickupLng) * math.pi / 180;
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1) *
+            math.cos(lat2) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    return earthRadiusKm * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final directKm = _distanceKm();
+    final routeKm = directKm * 1.22;
+    final isBike = request.rideType == RideType.bike;
+    final fare = math.max(
+      isBike ? 25.0 : 45.0,
+      (isBike ? 8.0 : 14.0) + routeKm * (isBike ? 7.0 : 13.0),
+    );
+    final fareRange = '₹${fare.round()}–₹${(fare * 1.12).round()}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFEAF7F2), Color(0xFFF7F9F6)],
+        ),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFD7E9DF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: Color(0xFF146B58)),
+              const SizedBox(width: 8),
+              const Text(
+                'SmartRoute AI',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const Spacer(),
+              Text(
+                '${routeKm.toStringAsFixed(1)} km',
+                style: const TextStyle(
+                  color: Color(0xFF146B58),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Efficient corridor selected from pickup, destination, timing, '
+            'and detour limits. Estimated road distance is approximate.',
+            style: TextStyle(
+              color: Colors.grey.shade700,
+              fontSize: 12,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(
+                Icons.currency_rupee_rounded,
+                size: 19,
+                color: Color(0xFFE08052),
+              ),
+              const SizedBox(width: 7),
+              const Text(
+                'FairFare estimate',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const Spacer(),
+              Text(
+                fareRange,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Transparent estimate for a shared ${isBike ? 'bike' : 'car'} ride; '
+            'final fare is agreed by riders.',
+            style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MatchCard extends StatelessWidget {
