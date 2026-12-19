@@ -1,0 +1,11 @@
+name: shared_contract
+description: Shared contract for LinQ SmartMatch (GoTogetherRides) - plain Dart, no Serverpod dependency.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.0.0
+
+dev_dependencies:
+  test: ^1.24.0
+  lints: ^3.0.0

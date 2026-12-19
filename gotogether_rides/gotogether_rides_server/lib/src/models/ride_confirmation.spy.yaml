@@ -1,0 +1,24 @@
+﻿### Confirmation record for a matched passenger/driver pair.
+### Kept separate so cancelRide can take a confirmed ride ID cleanly.
+class: RideConfirmation
+table: ride_confirmation
+fields:
+  ### The passenger's ride request id.
+  passengerRequestId: int
+  ### The driver's ride request id.
+  driverRequestId: int
+  ### "confirmed" | "cancelled".
+  status: String
+  ### When the ride was confirmed (UTC).
+  confirmedAt: DateTime
+  ### When the ride was cancelled (UTC), if cancelled.
+  cancelledAt: DateTime?
+  ### The request id of the user who cancelled (passenger or driver request id).
+  cancelledByRequestId: int?
+indexes:
+  ride_confirmation_status_idx:
+    fields: status
+  ride_confirmation_passenger_idx:
+    fields: passengerRequestId
+  ride_confirmation_driver_idx:
+    fields: driverRequestId

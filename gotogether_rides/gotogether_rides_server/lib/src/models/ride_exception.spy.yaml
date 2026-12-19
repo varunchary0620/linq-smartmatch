@@ -1,0 +1,5 @@
+﻿### Serializable exception returned to the client for validation/business errors.
+exception: RideException
+fields:
+  ### Human-readable error message safe to display in Flutter.
+  message: String

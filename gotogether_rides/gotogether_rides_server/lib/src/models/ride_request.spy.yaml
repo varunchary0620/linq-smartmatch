@@ -1,0 +1,43 @@
+﻿### A ride request submitted by a driver or passenger.
+class: RideRequest
+table: ride_request
+fields:
+  ### Display name of the user who submitted the request.
+  userName: String
+  ### "driver" or "passenger".
+  role: String
+  ### Human-readable pickup label.
+  pickupName: String
+  ### Human-readable drop label.
+  dropName: String
+  ### Pickup latitude in degrees.
+  pickupLatitude: double
+  ### Pickup longitude in degrees.
+  pickupLongitude: double
+  ### Drop latitude in degrees.
+  dropLatitude: double
+  ### Drop longitude in degrees.
+  dropLongitude: double
+  ### Desired departure time (UTC).
+  departureTime: DateTime
+  ### Flexibility around departure time, in minutes.
+  flexibilityMinutes: int
+  ### Maximum acceptable detour, in kilometers.
+  maxDetourKm: double
+  ### "car" or "bike".
+  rideType: String
+  ### Whether this is a recurring commute.
+  recurring: bool
+  ### Reliability score 0-100. Server-set only; never trusted from client.
+  reliabilityScore: double
+  ### "available" | "confirmed" | "cancelled".
+  status: String
+  ### Server-set creation timestamp (UTC).
+  createdAt: DateTime
+indexes:
+  ride_request_status_idx:
+    fields: status
+  ride_request_departure_time_idx:
+    fields: departureTime
+  ride_request_ride_type_idx:
+    fields: rideType

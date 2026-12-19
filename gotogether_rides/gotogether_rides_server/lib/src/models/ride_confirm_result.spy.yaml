@@ -1,0 +1,6 @@
+﻿### Result returned after confirming a ride.
+class: RideConfirmResult
+fields:
+  confirmation: RideConfirmation
+  passengerRequest: RideRequest
+  driverRequest: RideRequest
