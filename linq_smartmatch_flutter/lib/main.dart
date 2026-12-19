@@ -14,7 +14,11 @@ const _demoMode = bool.fromEnvironment(
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeClient();
+  // The public demo uses local rider/matching data and must not wait for the
+  // development Serverpod URL from assets/config.json.
+  if (!_demoMode) {
+    await initializeClient();
+  }
   runApp(const LinqApp());
 }
 
