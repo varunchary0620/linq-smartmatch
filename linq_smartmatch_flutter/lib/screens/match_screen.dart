@@ -5,6 +5,7 @@ import 'dart:math' as math;
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:linq_smartmatch_client/linq_smartmatch_client.dart';
 
@@ -1261,10 +1262,90 @@ class _RouteSummary extends StatelessWidget {
   );
 }
 
-class _SmartInsights extends StatelessWidget {
+class _SmartInsights extends StatefulWidget {
   const _SmartInsights({required this.request});
 
   final RideRequest request;
+
+  @override
+  State<_SmartInsights> createState() => _SmartInsightsState();
+}
+
+class _SmartInsightsState extends State<_SmartInsights> {
+  StreamSubscription<Position>? _positionSubscription;
+  Position? _currentPosition;
+  bool _tracking = false;
+  String? _gpsMessage;
+
+  RideRequest get request => widget.request;
+
+  @override
+  void dispose() {
+    _positionSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _toggleGps() async {
+    if (_tracking) {
+      await _positionSubscription?.cancel();
+      if (mounted) {
+        setState(() {
+          _positionSubscription = null;
+          _tracking = false;
+          _gpsMessage = 'Live GPS stopped. Your route estimate is unchanged.';
+        });
+      }
+      return;
+    }
+
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Turn on location services and try again.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permission was denied.');
+      }
+      if (permission == LocationPermission.deniedForever) {
+        throw Exception(
+          'Location permission is blocked. Enable it in browser settings.',
+        );
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _currentPosition = position;
+        _tracking = true;
+        _gpsMessage = 'Live GPS is on. Location stays on this device.';
+      });
+      _positionSubscription =
+          Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              distanceFilter: 10,
+            ),
+          ).listen((nextPosition) {
+            if (mounted) {
+              setState(() => _currentPosition = nextPosition);
+            }
+          });
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _tracking = false;
+          _gpsMessage = error.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    }
+  }
 
   double _distanceKm() {
     const earthRadiusKm = 6371.0;
@@ -1279,6 +1360,18 @@ class _SmartInsights extends StatelessWidget {
             math.sin(dLng / 2) *
             math.sin(dLng / 2);
     return earthRadiusKm * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+  }
+
+  double? _remainingKm() {
+    final position = _currentPosition;
+    if (position == null) return null;
+    return Geolocator.distanceBetween(
+          position.latitude,
+          position.longitude,
+          request.destinationLat,
+          request.destinationLng,
+        ) /
+        1000;
   }
 
   @override
@@ -1338,6 +1431,53 @@ class _SmartInsights extends StatelessWidget {
               height: 1.35,
             ),
           ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _toggleGps,
+            icon: Icon(
+              _tracking ? Icons.stop_circle_outlined : Icons.my_location,
+              size: 18,
+            ),
+            label: Text(_tracking ? 'Stop live GPS' : 'Start live GPS'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF146B58),
+              side: const BorderSide(color: Color(0xFF9BCDB9)),
+            ),
+          ),
+          if (_gpsMessage != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              _gpsMessage!,
+              style: TextStyle(
+                color: _tracking
+                    ? const Color(0xFF146B58)
+                    : Colors.grey.shade700,
+                fontSize: 11,
+              ),
+            ),
+          ],
+          if (_currentPosition != null) ...[
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                const Icon(
+                  Icons.gps_fixed,
+                  size: 16,
+                  color: Color(0xFF146B58),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${_remainingKm()?.toStringAsFixed(1) ?? '--'} km to destination · '
+                  '±${_currentPosition!.accuracy.round()} m accuracy',
+                  style: const TextStyle(
+                    color: Color(0xFF146B58),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           Row(
             children: [

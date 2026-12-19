@@ -29,6 +29,7 @@ dependencies:
   cupertino_icons: ^1.0.5
   flutter:
     sdk: flutter
+  geolocator: ^14.0.1
   google_fonts: ^8.1.0
   http: ^1.7.0
   linq_smartmatch_client:
