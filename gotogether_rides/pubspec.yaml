@@ -1,0 +1,10 @@
+﻿name: _
+publish_to: none
+
+environment:
+  sdk: '^3.8.0'
+
+workspace:
+  - gotogether_rides_client
+  - gotogether_rides_server
+  - gotogether_rides_flutter

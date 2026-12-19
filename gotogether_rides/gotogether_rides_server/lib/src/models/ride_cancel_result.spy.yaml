@@ -1,0 +1,8 @@
+﻿### Result returned after cancelling a confirmed ride, including backup options.
+class: RideCancelResult
+fields:
+  confirmation: RideConfirmation
+  cancelledRequest: RideRequest
+  reopenedRequest: RideRequest
+  ### Ranked backup matches for the reopened (non-cancelling) user.
+  backupMatches: List<MatchResult>

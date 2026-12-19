@@ -1,0 +1,34 @@
+﻿# This is the configuration file for your test environment.
+# Uses the Docker test Postgres/Redis from docker-compose.yaml.
+
+# Configuration for the main API test server.
+apiServer:
+  port: 0
+  publicHost: localhost
+  publicPort: 0
+  publicScheme: http
+
+# Configuration for the Insights test server.
+insightsServer:
+  port: 0
+  publicHost: localhost
+  publicPort: 0
+  publicScheme: http
+
+# This is the database setup for your test server (Docker test instance).
+database:
+  host: localhost
+  port: 9090
+  name: gotogether_rides_test
+  user: postgres
+  #maxConnectionCount: 10 # Defaults to 10, a negative or null value removes the limit
+
+# This is the setup for your Redis test instance.
+redis:
+  enabled: false
+  host: localhost
+  port: 9091
+
+sessionLogs:
+  persistentEnabled: true
+  consoleEnabled: true

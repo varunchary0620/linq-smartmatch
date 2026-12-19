@@ -1,0 +1,19 @@
+﻿### A scored match candidate for a ride request.
+class: MatchResult
+fields:
+  ### The candidate ride request.
+  candidate: RideRequest
+  ### Overall compatibility score (0-100), higher is better.
+  compatibilityScore: double
+  ### Route component score (0-100).
+  routeScore: double
+  ### Time component score (0-100).
+  timeScore: double
+  ### Detour component score (0-100).
+  detourScore: double
+  ### Reliability component score (0-100).
+  reliabilityScore: double
+  ### Estimated detour in kilometers.
+  estimatedDetourKm: double
+  ### "High" | "Good" | "Moderate" (derived from route score).
+  routeLabel: String

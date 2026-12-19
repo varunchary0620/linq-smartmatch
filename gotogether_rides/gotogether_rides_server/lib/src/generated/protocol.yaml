@@ -1,0 +1,9 @@
+ride:
+  - createRideRequest:
+  - getAvailableRideRequests:
+  - findMatches:
+  - confirmRide:
+  - seedDemoData:
+  - cancelRide:
+greeting:
+  - hello:
