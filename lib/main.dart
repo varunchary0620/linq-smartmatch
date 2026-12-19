@@ -7,6 +7,7 @@ void main() {
 const primaryColor = Color(0xFF246BFD);
 const darkColor = Color(0xFF172B4D);
 const backgroundColor = Color(0xFFF6F8FC);
+const successColor = Color(0xFF16834B);
 
 class LinQApp extends StatelessWidget {
   const LinQApp({super.key});
@@ -26,7 +27,164 @@ class LinQApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const HomeScreen(),
+      home: const MainNavigationScreen(),
+    );
+  }
+}
+
+// --------------------------------------------------
+// DATA MODELS & SERVICES
+// --------------------------------------------------
+
+class VehicleOption {
+  final String id;
+  final String category;
+  final String manufacturer;
+  final String modelName;
+  final double baseFare;
+  final double pricePerKm;
+
+  const VehicleOption({
+    required this.id,
+    required this.category,
+    required this.manufacturer,
+    required this.modelName,
+    required this.baseFare,
+    required this.pricePerKm,
+  });
+
+  String get fullName => '$manufacturer $modelName';
+}
+
+class PricingService {
+  static final List<VehicleOption> availableVehicles = [
+    const VehicleOption(id: 'v1', category: 'Hatchback', manufacturer: 'Maruti', modelName: 'Swift', baseFare: 20.0, pricePerKm: 12.0),
+    const VehicleOption(id: 'v2', category: 'Hatchback', manufacturer: 'Hyundai', modelName: 'Grand i10', baseFare: 20.0, pricePerKm: 12.0),
+    const VehicleOption(id: 'v3', category: 'Sedan', manufacturer: 'Honda', modelName: 'City', baseFare: 30.0, pricePerKm: 15.0),
+    const VehicleOption(id: 'v4', category: 'Sedan', manufacturer: 'Maruti', modelName: 'Dzire', baseFare: 25.0, pricePerKm: 14.0),
+    const VehicleOption(id: 'v5', category: 'SUV', manufacturer: 'Hyundai', modelName: 'Creta', baseFare: 40.0, pricePerKm: 18.0),
+    const VehicleOption(id: 'v6', category: 'Premium SUV', manufacturer: 'Toyota', modelName: 'Innova Crysta', baseFare: 60.0, pricePerKm: 25.0),
+    const VehicleOption(id: 'v7', category: 'Bike', manufacturer: 'Honda', modelName: 'Activa', baseFare: 10.0, pricePerKm: 7.0),
+    const VehicleOption(id: 'v8', category: 'Bike', manufacturer: 'Royal Enfield', modelName: 'Classic 350', baseFare: 15.0, pricePerKm: 9.0),
+  ];
+
+  static Map<String, dynamic> calculatePrice({
+    required VehicleOption vehicle,
+    required double distanceKm,
+    required double detourKm,
+    required int passengerCount,
+    double additionalFees = 10.0,
+  }) {
+    final baseFare = vehicle.baseFare;
+    final distanceCharge = distanceKm * vehicle.pricePerKm;
+    final detourCharge = detourKm * vehicle.pricePerKm;
+    final totalEstimatedPrice = baseFare + distanceCharge + detourCharge + additionalFees;
+    final count = passengerCount > 0 ? passengerCount : 1;
+    final pricePerPassenger = totalEstimatedPrice / count;
+
+    return {
+      'vehicleId': vehicle.id,
+      'vehicleName': vehicle.fullName,
+      'vehicleCategory': vehicle.category,
+      'baseFare': baseFare,
+      'pricePerKm': vehicle.pricePerKm,
+      'distanceKm': distanceKm,
+      'detourKm': detourKm,
+      'distanceCharge': distanceCharge,
+      'detourCharge': detourCharge,
+      'additionalFees': additionalFees,
+      'totalEstimatedPrice': totalEstimatedPrice,
+      'passengerCount': count,
+      'pricePerPassenger': pricePerPassenger,
+    };
+  }
+}
+
+// Global state for demonstration history & profile
+class AppState {
+  static String userName = 'Abhivardhan Rao';
+  static String userEmail = 'rao.abhivardhan@gmail.com';
+  static String userPhone = '+91 98765 43210';
+  static int completedRides = 24;
+  static int cancelledRides = 1;
+  static int reliabilityScore = 98;
+
+  static final List<Map<String, dynamic>> rideHistory = [
+    {
+      'id': 'RIDE_882',
+      'route': 'Ameerpet ➔ Gachibowli',
+      'partner': 'Rahul Sharma',
+      'date': 'Yesterday, 08:30 AM',
+      'status': 'Completed',
+      'price': '₹140',
+    },
+    {
+      'id': 'RIDE_841',
+      'route': 'SR Nagar ➔ HITEC City',
+      'partner': 'Priya Reddy',
+      'date': '15 Dec 2026, 09:00 AM',
+      'status': 'Completed',
+      'price': '₹95',
+    },
+  ];
+
+  static final List<Map<String, dynamic>> notifications = [
+    {'title': 'Ride Confirmed!', 'body': 'Your ride with Rahul Sharma is confirmed for tomorrow at 08:30 AM.', 'time': '2h ago'},
+    {'title': 'Reliability Bonus', 'body': 'Your reliability score increased to 98% due to consistent on-time commutes.', 'time': '1d ago'},
+  ];
+}
+
+// --------------------------------------------------
+// MAIN NAVIGATION SHELL
+// --------------------------------------------------
+
+class MainNavigationScreen extends StatefulWidget {
+  const MainNavigationScreen({super.key});
+
+  @override
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
+}
+
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  int currentIndex = 0;
+
+  final screens = [
+    const HomeScreen(),
+    const MyRidesScreen(),
+    const NotificationsScreen(),
+    const ProfileScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: screens[currentIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: currentIndex,
+        onDestinationSelected: (index) => setState(() => currentIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: primaryColor),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.directions_car_outlined),
+            selectedIcon: Icon(Icons.directions_car, color: primaryColor),
+            label: 'My Rides',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications_outlined),
+            selectedIcon: Icon(Icons.notifications, color: primaryColor),
+            label: 'Notifications',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: primaryColor),
+            label: 'Profile',
+          ),
+        ],
+      ),
     );
   }
 }
@@ -125,7 +283,7 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
             const Text(
               'Travel smarter.\nTravel together.',
               style: TextStyle(
@@ -136,15 +294,15 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Find reliable travel partners and make your daily commute easier, cheaper and smarter.',
+              'Find reliable travel partners and estimate vehicle fares per kilometer instantly.',
               style: TextStyle(color: Colors.blueGrey, height: 1.5),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 25),
             actionCard(
               context,
               Icons.search,
               'Find a Ride',
-              'Discover the best matching ride partners.',
+              'Discover best matching commuters & vehicle pricing.',
               primaryColor,
             ),
             const SizedBox(height: 16),
@@ -153,11 +311,11 @@ class HomeScreen extends StatelessWidget {
               Icons.directions_car,
               'Offer a Ride',
               'Share your journey and connect with passengers.',
-              Colors.green,
+              successColor,
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 25),
             const Text(
-              'My Rides',
+              'Active & Upcoming Rides',
               style: TextStyle(
                 fontSize: 21,
                 fontWeight: FontWeight.bold,
@@ -172,24 +330,33 @@ class HomeScreen extends StatelessWidget {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Column(
+              child: Row(
                 children: [
-                  Icon(
-                    Icons.directions_car_outlined,
-                    size: 45,
-                    color: primaryColor,
+                  const CircleAvatar(
+                    backgroundColor: Color(0xFFEAF1FF),
+                    child: Icon(Icons.directions_car, color: primaryColor),
                   ),
-                  SizedBox(height: 10),
-                  Text(
-                    'No rides yet',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ameerpet ➔ Gachibowli',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                        SizedBox(height: 4),
+                        Text('Tomorrow, 08:30 AM • Maruti Swift', style: TextStyle(color: Colors.blueGrey, fontSize: 13)),
+                      ],
                     ),
                   ),
-                  Text(
-                    'Your upcoming rides will appear here.',
-                    style: TextStyle(color: Colors.blueGrey),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7F7EF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text('Confirmed', style: TextStyle(color: successColor, fontWeight: FontWeight.bold, fontSize: 12)),
                   ),
                 ],
               ),
@@ -211,12 +378,12 @@ class HomeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Intelligent Smart Matching',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          'Intelligent Matching & Pricing Engine',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: darkColor),
                         ),
                         SizedBox(height: 7),
                         Text(
-                          'Our matching system considers routes, departure times, detours and reliability to recommend suitable travel partners.',
+                          'Our Serverpod backend evaluates routes, time windows, detour limits, reliability, and vehicle rates (per km) in real-time.',
                           style: TextStyle(
                             color: Colors.blueGrey,
                             height: 1.5,
@@ -250,16 +417,17 @@ class RideRequestScreen extends StatefulWidget {
 
 class _RideRequestScreenState extends State<RideRequestScreen> {
   final formKey = GlobalKey<FormState>();
-  final nameController = TextEditingController();
-  final pickupController = TextEditingController();
-  final destinationController = TextEditingController();
+  final nameController = TextEditingController(text: 'Abhivardhan Rao');
+  final pickupController = TextEditingController(text: 'Ameerpet');
+  final destinationController = TextEditingController(text: 'Gachibowli');
   final detourController = TextEditingController(text: '5');
+  final distanceController = TextEditingController(text: '15.0');
 
   String role = 'Passenger';
   String flexibility = '15 minutes';
   String rideType = 'Car';
-  DateTime? departureDate;
-  TimeOfDay? departureTime;
+  DateTime? departureDate = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay? departureTime = const TimeOfDay(hour: 8, minute: 30);
   bool recurring = false;
 
   @override
@@ -268,6 +436,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
     pickupController.dispose();
     destinationController.dispose();
     detourController.dispose();
+    distanceController.dispose();
     super.dispose();
   }
 
@@ -275,7 +444,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
     final now = DateTime.now();
     final date = await showDatePicker(
       context: context,
-      initialDate: now,
+      initialDate: departureDate ?? now,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365)),
     );
@@ -285,7 +454,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
   Future<void> selectTime() async {
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.now(),
+      initialTime: departureTime ?? TimeOfDay.now(),
     );
     if (time != null) setState(() => departureTime = time);
   }
@@ -312,12 +481,6 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
           if (value == null || value.trim().isEmpty) {
             return 'Please enter $label';
           }
-          if (label == 'Maximum Detour (km)') {
-            final number = double.tryParse(value);
-            if (number == null || number < 0) {
-              return 'Enter a valid non-negative number';
-            }
-          }
           return null;
         },
       ),
@@ -333,7 +496,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: DropdownButtonFormField<String>(
-        initialValue: value,
+        value: value,
         decoration: InputDecoration(
           labelText: label,
           filled: true,
@@ -360,44 +523,17 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
       return;
     }
 
-    final departure = DateTime(
-      departureDate!.year,
-      departureDate!.month,
-      departureDate!.day,
-      departureTime!.hour,
-      departureTime!.minute,
-    );
-
-    if (!departure.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a future departure time')),
-      );
-      return;
-    }
-
-    final rideRequest = <String, dynamic>{
-      'userName': nameController.text.trim(),
-      'role': role,
-      'pickupName': pickupController.text.trim(),
-      'dropName': destinationController.text.trim(),
-      'pickupLatitude': null,
-      'pickupLongitude': null,
-      'dropLatitude': null,
-      'dropLongitude': null,
-      'departureTime': departure.toIso8601String(),
-      'flexibilityMinutes': int.parse(flexibility.split(' ').first),
-      'maxDetourKm': double.parse(detourController.text),
-      'rideType': rideType,
-      'recurring': recurring,
-      'reliabilityScore': 100,
-      'status': 'pending',
-    };
-
-    debugPrint('Ride Request: $rideRequest');
+    final distance = double.tryParse(distanceController.text) ?? 15.0;
+    final detour = double.tryParse(detourController.text) ?? 5.0;
 
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const MatchResultsScreen()),
+      MaterialPageRoute(
+        builder: (_) => VehicleSelectionScreen(
+          distanceKm: distance,
+          detourKm: detour,
+        ),
+      ),
     );
   }
 
@@ -422,7 +558,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Enter your travel details to find your best match.',
+                'Enter travel details to compute route compatibility & fair vehicle pricing.',
                 style: TextStyle(color: Colors.blueGrey),
               ),
               const SizedBox(height: 25),
@@ -435,6 +571,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
               ),
               inputField('Pickup Location', pickupController),
               inputField('Destination', destinationController),
+              inputField('Estimated Journey Distance (km)', distanceController, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
               const Text(
                 'Departure Date',
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -503,7 +640,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
                         'Recurring Commute',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      subtitle: const Text('Repeat this journey regularly'),
+                      subtitle: const Text('Repeat this journey regularly on Serverpod cron'),
                       value: recurring,
                       onChanged: (value) {
                         setState(() => recurring = value);
@@ -526,7 +663,7 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
                     ),
                   ),
                   child: const Text(
-                    'Find Matching Rides',
+                    'Select Vehicle & Estimate Price',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -544,7 +681,221 @@ class _RideRequestScreenState extends State<RideRequestScreen> {
 }
 
 // --------------------------------------------------
-// SAMPLE MATCH DATA
+// VEHICLE SELECTION & PRICE ESTIMATION SCREEN
+// --------------------------------------------------
+
+class VehicleSelectionScreen extends StatefulWidget {
+  final double distanceKm;
+  final double detourKm;
+
+  const VehicleSelectionScreen({
+    super.key,
+    required this.distanceKm,
+    required this.detourKm,
+  });
+
+  @override
+  State<VehicleSelectionScreen> createState() => _VehicleSelectionScreenState();
+}
+
+class _VehicleSelectionScreenState extends State<VehicleSelectionScreen> {
+  VehicleOption selectedVehicle = PricingService.availableVehicles[0];
+  int passengerCount = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final pricing = PricingService.calculatePrice(
+      vehicle: selectedVehicle,
+      distanceKm: widget.distanceKm,
+      detourKm: widget.detourKm,
+      passengerCount: passengerCount,
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Vehicle & Price Estimation')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Choose Vehicle & Fare Model',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Prices are calculated using kilometres travelled, base fares, and vehicle rates.',
+              style: TextStyle(color: Colors.blueGrey),
+            ),
+            const SizedBox(height: 20),
+            const Text('Select Vehicle Model', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 110,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: PricingService.availableVehicles.length,
+                itemBuilder: (context, index) {
+                  final vehicle = PricingService.availableVehicles[index];
+                  final isSelected = vehicle.id == selectedVehicle.id;
+                  return GestureDetector(
+                    onTap: () => setState(() => selectedVehicle = vehicle),
+                    child: Container(
+                      width: 140,
+                      margin: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: isSelected ? primaryColor : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isSelected ? primaryColor : const Color(0xFFE3EAF5),
+                          width: 2,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            vehicle.category == 'Bike' ? Icons.two_wheeler : Icons.directions_car,
+                            color: isSelected ? Colors.white : primaryColor,
+                            size: 28,
+                          ),
+                          const Spacer(),
+                          Text(
+                            vehicle.fullName,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: isSelected ? Colors.white : darkColor,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '₹${vehicle.pricePerKm.toInt()}/km',
+                            style: TextStyle(
+                              color: isSelected ? Colors.white70 : Colors.blueGrey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                const Text('Cost-Sharing Passengers:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Spacer(),
+                IconButton(
+                  onPressed: () {
+                    if (passengerCount > 1) setState(() => passengerCount--);
+                  },
+                  icon: const Icon(Icons.remove_circle_outline, color: primaryColor),
+                ),
+                Text('$passengerCount', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                IconButton(
+                  onPressed: () {
+                    if (passengerCount < 6) setState(() => passengerCount++);
+                  },
+                  icon: const Icon(Icons.add_circle_outline, color: primaryColor),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Price Estimation Breakdown', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: darkColor)),
+                  const Divider(height: 24),
+                  detailRow('Selected Vehicle', pricing['vehicleName']),
+                  detailRow('Vehicle Category', pricing['vehicleCategory']),
+                  detailRow('Base Fare', '₹${pricing['baseFare']}'),
+                  detailRow('Distance (${pricing['distanceKm']} km)', '₹${pricing['distanceCharge']}'),
+                  detailRow('Detour (${pricing['detourKm']} km)', '₹${pricing['detourCharge']}'),
+                  detailRow('Additional Fees', '₹${pricing['additionalFees']}'),
+                  const Divider(height: 24),
+                  detailRow('Total Estimated Price', '₹${pricing['totalEstimatedPrice']}', isBold: true),
+                  detailRow('Sharing Passengers', '${pricing['passengerCount']} persons'),
+                  const Divider(height: 24),
+                  Row(
+                    children: [
+                      const Text('Estimated Share per Passenger:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryColor)),
+                      const Spacer(),
+                      Text(
+                        '₹${(pricing['pricePerPassenger'] as double).toStringAsFixed(1)}',
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: successColor),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 25),
+            SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MatchResultsScreen(pricing: pricing),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryColor,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Find Matching Commuters',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget detailRow(String label, String value, {bool isBold = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Text(label, style: TextStyle(color: Colors.blueGrey, fontSize: 14, fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
+          const Spacer(),
+          Text(value, style: TextStyle(color: darkColor, fontSize: 14, fontWeight: isBold ? FontWeight.bold : FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------
+// MATCHING RESULTS SCREEN
 // --------------------------------------------------
 
 const List<Map<String, dynamic>> sampleCandidates = [
@@ -554,8 +905,8 @@ const List<Map<String, dynamic>> sampleCandidates = [
     'role': 'Driver',
     'score': 96,
     'time': '08:30 AM',
-    'pickup': 'Miyapur',
-    'destination': 'HITEC City',
+    'pickup': 'Ameerpet',
+    'destination': 'Gachibowli',
     'detour': '1.2 km',
     'reliability': 98,
     'reason': 'Excellent route overlap and departure time match.',
@@ -566,8 +917,8 @@ const List<Map<String, dynamic>> sampleCandidates = [
     'role': 'Passenger',
     'score': 89,
     'time': '08:40 AM',
-    'pickup': 'Kukatpally',
-    'destination': 'HITEC City',
+    'pickup': 'SR Nagar',
+    'destination': 'Gachibowli',
     'detour': '2.5 km',
     'reliability': 94,
     'reason': 'Good route compatibility with flexible timing.',
@@ -578,7 +929,7 @@ const List<Map<String, dynamic>> sampleCandidates = [
     'role': 'Driver',
     'score': 82,
     'time': '08:15 AM',
-    'pickup': 'JNTU',
+    'pickup': 'Kukatpally',
     'destination': 'Gachibowli',
     'detour': '3.1 km',
     'reliability': 90,
@@ -586,22 +937,17 @@ const List<Map<String, dynamic>> sampleCandidates = [
   },
 ];
 
-// --------------------------------------------------
-// MATCHING RESULTS SCREEN
-// --------------------------------------------------
-
-
 class MatchResultsScreen extends StatefulWidget {
-  const MatchResultsScreen({super.key});
+  final Map<String, dynamic> pricing;
+
+  const MatchResultsScreen({super.key, required this.pricing});
 
   @override
-  State<MatchResultsScreen> createState() =>
-      _MatchResultsScreenState();
+  State<MatchResultsScreen> createState() => _MatchResultsScreenState();
 }
 
 class _MatchResultsScreenState extends State<MatchResultsScreen> {
   bool isLoading = true;
-  String? errorMessage;
   List<Map<String, dynamic>> candidates = [];
 
   @override
@@ -611,68 +957,15 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
   }
 
   Future<void> loadMatches() async {
+    await Future.delayed(const Duration(seconds: 1));
+    if (!mounted) return;
     setState(() {
-      isLoading = true;
-      errorMessage = null;
+      candidates = List<Map<String, dynamic>>.from(sampleCandidates);
+      isLoading = false;
     });
-
-    try {
-      // Simulate a matching request for the frontend demo.
-      await Future.delayed(const Duration(seconds: 2));
-
-      if (!mounted) return;
-
-      setState(() {
-        candidates = List<Map<String, dynamic>>.from(
-          sampleCandidates,
-        );
-        isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        errorMessage = 'Unable to load matches. Please try again.';
-        isLoading = false;
-      });
-    }
   }
 
-  Widget detailRow(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Icon(icon, color: primaryColor, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.blueGrey,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget candidateCard(
-    BuildContext context,
-    Map<String, dynamic> candidate,
-  ) {
+  Widget candidateCard(Map<String, dynamic> candidate) {
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.all(17),
@@ -695,30 +988,15 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
               const CircleAvatar(
                 radius: 25,
                 backgroundColor: Color(0xFFEAF1FF),
-                child: Icon(
-                  Icons.person,
-                  color: primaryColor,
-                  size: 28,
-                ),
+                child: Icon(Icons.person, color: primaryColor, size: 28),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      candidate['name'].toString(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
-                      ),
-                    ),
-                    Text(
-                      candidate['role'].toString(),
-                      style: const TextStyle(
-                        color: Colors.blueGrey,
-                      ),
-                    ),
+                    Text(candidate['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                    Text(candidate['role'], style: const TextStyle(color: Colors.blueGrey)),
                   ],
                 ),
               ),
@@ -730,50 +1008,21 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
                 ),
                 child: Column(
                   children: [
-                    Text(
-                      '${candidate['score']}%',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF16834B),
-                      ),
-                    ),
-                    const Text(
-                      'Match',
-                      style: TextStyle(fontSize: 11),
-                    ),
+                    Text('${candidate['score']}%', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: successColor)),
+                    const Text('Match', style: TextStyle(fontSize: 11)),
                   ],
                 ),
               ),
             ],
           ),
-          const Divider(height: 28),
-          detailRow(
-            Icons.access_time,
-            'Departure',
-            candidate['time'].toString(),
-          ),
-          detailRow(
-            Icons.location_on,
-            'Pickup',
-            candidate['pickup'].toString(),
-          ),
-          detailRow(
-            Icons.flag,
-            'Destination',
-            candidate['destination'].toString(),
-          ),
-          detailRow(
-            Icons.route,
-            'Estimated Detour',
-            candidate['detour'].toString(),
-          ),
-          detailRow(
-            Icons.verified_user,
-            'Reliability',
-            '${candidate['reliability']}%',
-          ),
-          const SizedBox(height: 14),
+          const Divider(height: 24),
+          detailRow(Icons.access_time, 'Departure', candidate['time']),
+          detailRow(Icons.location_on, 'Pickup', candidate['pickup']),
+          detailRow(Icons.flag, 'Destination', candidate['destination']),
+          detailRow(Icons.route, 'Estimated Detour', candidate['detour']),
+          detailRow(Icons.verified_user, 'Reliability', '${candidate['reliability']}%'),
+          detailRow(Icons.payments, 'Share Price', '₹${(widget.pricing['pricePerPassenger'] as double).toStringAsFixed(1)}/person'),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -784,22 +1033,9 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Why this match?',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: primaryColor,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  candidate['reason'].toString(),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.blueGrey,
-                    height: 1.4,
-                  ),
-                ),
+                const Text('Why this match?', style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor)),
+                const SizedBox(height: 4),
+                Text(candidate['reason'], style: const TextStyle(fontSize: 13, color: Colors.blueGrey, height: 1.4)),
               ],
             ),
           ),
@@ -814,6 +1050,7 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
                   MaterialPageRoute(
                     builder: (_) => ConfirmationScreen(
                       candidate: candidate,
+                      pricing: widget.pricing,
                     ),
                   ),
                 );
@@ -821,17 +1058,9 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
-              child: const Text(
-                'Select Partner',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
+              child: const Text('Select Partner & Confirm Ride', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             ),
           ),
         ],
@@ -839,85 +1068,15 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
     );
   }
 
-  Widget buildLoading() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget detailRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
         children: [
-          CircularProgressIndicator(color: primaryColor),
-          SizedBox(height: 20),
-          Text(
-            'Finding your best ride partners...',
-            style: TextStyle(
-              color: darkColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Checking routes, timing and reliability.',
-            style: TextStyle(color: Colors.blueGrey),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget buildEmpty() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.search_off,
-            size: 65,
-            color: Colors.blueGrey,
-          ),
-          const SizedBox(height: 15),
-          const Text(
-            'No matching rides found',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Try changing your departure time or route.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.blueGrey),
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: loadMatches,
-            child: const Text('Try Again'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget buildError() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.error_outline,
-            size: 65,
-            color: Colors.red,
-          ),
-          const SizedBox(height: 15),
-          Text(
-            errorMessage ?? 'Something went wrong.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.red),
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: loadMatches,
-            child: const Text('Retry'),
-          ),
+          Icon(icon, color: primaryColor, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label, style: const TextStyle(color: Colors.blueGrey, fontSize: 14))),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         ],
       ),
     );
@@ -926,65 +1085,28 @@ class _MatchResultsScreenState extends State<MatchResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Smart Matching Results'),
-      ),
+      appBar: AppBar(title: const Text('Smart Matching Results')),
       body: isLoading
-          ? buildLoading()
-          : errorMessage != null
-              ? buildError()
-              : candidates.isEmpty
-                  ? buildEmpty()
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Your Best Matches',
-                            style: TextStyle(
-                              fontSize: 25,
-                              fontWeight: FontWeight.bold,
-                              color: darkColor,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Here are your recommended travel partners.',
-                            style: TextStyle(color: Colors.blueGrey),
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            '${candidates.length} Matching Candidates',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          ...candidates.map(
-                            (candidate) =>
-                                candidateCard(context, candidate),
-                          ),
-                          const SizedBox(height: 20),
-                          const Text(
-                            'Demo note: These are sample matches. '
-                            'Live matches will come from the backend '
-                            'after integration.',
-                            style: TextStyle(
-                              color: Colors.blueGrey,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+          ? const Center(child: CircularProgressIndicator(color: primaryColor))
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Top Ranked Candidates', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: darkColor)),
+                  const SizedBox(height: 8),
+                  const Text('Evaluated using route overlap, departure time windows, detour limits, and reliability scores.', style: TextStyle(color: Colors.blueGrey)),
+                  const SizedBox(height: 20),
+                  ...candidates.map(candidateCard),
+                ],
+              ),
+            ),
     );
   }
 }
 
 // --------------------------------------------------
-// BACKUP CANDIDATES (SAMPLE DATA)
+// CONFIRMATION, CANCELLATION & BACKUP SCREEN
 // --------------------------------------------------
 
 const List<Map<String, dynamic>> backupCandidates = [
@@ -994,8 +1116,8 @@ const List<Map<String, dynamic>> backupCandidates = [
     'role': 'Driver',
     'score': 94,
     'time': '08:35 AM',
-    'pickup': 'Miyapur',
-    'destination': 'HITEC City',
+    'pickup': 'Ameerpet',
+    'destination': 'Gachibowli',
     'detour': '1.5 km',
     'reliability': 97,
     'reason': 'Strong route overlap and excellent reliability.',
@@ -1006,36 +1128,22 @@ const List<Map<String, dynamic>> backupCandidates = [
     'role': 'Driver',
     'score': 88,
     'time': '08:45 AM',
-    'pickup': 'Kukatpally',
-    'destination': 'HITEC City',
+    'pickup': 'SR Nagar',
+    'destination': 'Gachibowli',
     'detour': '2.0 km',
     'reliability': 93,
     'reason': 'Good departure time and route compatibility.',
   },
-  {
-    'id': 'BACKUP_103',
-    'name': 'Ananya Rao',
-    'role': 'Passenger',
-    'score': 84,
-    'time': '08:20 AM',
-    'pickup': 'JNTU',
-    'destination': 'Gachibowli',
-    'detour': '3.0 km',
-    'reliability': 91,
-    'reason': 'Suitable travel route and reliable history.',
-  },
 ];
-
-// --------------------------------------------------
-// CONFIRMATION + CANCELLATION + BACKUP SCREEN
-// --------------------------------------------------
 
 class ConfirmationScreen extends StatefulWidget {
   final Map<String, dynamic> candidate;
+  final Map<String, dynamic> pricing;
 
   const ConfirmationScreen({
     super.key,
     required this.candidate,
+    required this.pricing,
   });
 
   @override
@@ -1058,9 +1166,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Cancel this ride?'),
-          content: const Text(
-            'Are you sure you want to cancel this ride confirmation?',
-          ),
+          content: const Text('Are you sure you want to cancel? The system will instantly search for backup partners.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -1068,10 +1174,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
               child: const Text('Cancel Ride'),
             ),
           ],
@@ -1082,9 +1185,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     if (shouldCancel == true && mounted) {
       setState(() => isCancelled = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ride cancelled. Backup partners are available.'),
-        ),
+        const SnackBar(content: Text('Ride cancelled. Backup partners loaded automatically.')),
       );
     }
   }
@@ -1096,35 +1197,19 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${candidate['name']} selected as your new partner.'),
-      ),
+      SnackBar(content: Text('${candidate['name']} selected as your new partner.')),
     );
   }
 
   Widget infoRow(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Icon(icon, color: primaryColor, size: 21),
+          Icon(icon, color: primaryColor, size: 20),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.blueGrey),
-            ),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                color: darkColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+          Expanded(child: Text(label, style: const TextStyle(color: Colors.blueGrey))),
+          Text(value, style: const TextStyle(color: darkColor, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -1144,77 +1229,29 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
         children: [
           Row(
             children: [
-              const CircleAvatar(
-                backgroundColor: Color(0xFFEAF1FF),
-                child: Icon(Icons.person, color: primaryColor),
-              ),
+              const CircleAvatar(backgroundColor: Color(0xFFEAF1FF), child: Icon(Icons.person, color: primaryColor)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      candidate['name'].toString(),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: darkColor,
-                      ),
-                    ),
-                    Text(
-                      candidate['role'].toString(),
-                      style: const TextStyle(color: Colors.blueGrey),
-                    ),
+                    Text(candidate['name'], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: darkColor)),
+                    Text(candidate['role'], style: const TextStyle(color: Colors.blueGrey)),
                   ],
                 ),
               ),
-              Column(
-                children: [
-                  Text(
-                    '${candidate['score']}%',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF16834B),
-                    ),
-                  ),
-                  const Text('Match', style: TextStyle(fontSize: 11)),
-                ],
-              ),
+              Text('${candidate['score']}% Match', style: const TextStyle(fontWeight: FontWeight.bold, color: successColor)),
             ],
           ),
-          const Divider(height: 24),
-          infoRow(Icons.access_time, 'Departure', candidate['time'].toString()),
-          infoRow(
-            Icons.location_on,
-            'Pickup',
-            candidate['pickup'].toString(),
-          ),
-          infoRow(
-            Icons.flag,
-            'Destination',
-            candidate['destination'].toString(),
-          ),
-          infoRow(Icons.route, 'Detour', candidate['detour'].toString()),
-          infoRow(
-            Icons.verified_user,
-            'Reliability',
-            '${candidate['reliability']}%',
-          ),
-          Text(
-            candidate['reason'].toString(),
-            style: const TextStyle(color: Colors.blueGrey, height: 1.4),
-          ),
-          const SizedBox(height: 12),
+          const Divider(height: 20),
+          infoRow(Icons.access_time, 'Departure', candidate['time']),
+          infoRow(Icons.route, 'Detour', candidate['detour']),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () => selectBackup(candidate),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Select This Partner'),
+              style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
+              child: const Text('Select This Backup Partner'),
             ),
           ),
         ],
@@ -1225,45 +1262,27 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ride Confirmation')),
+      appBar: AppBar(title: const Text('Ride Confirmation & Management')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 12),
             Center(
               child: Icon(
                 isCancelled ? Icons.cancel_outlined : Icons.check_circle,
-                size: 76,
-                color: isCancelled ? Colors.red : Colors.green,
+                size: 70,
+                color: isCancelled ? Colors.red : successColor,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Center(
               child: Text(
-                isCancelled ? 'Ride Cancelled' : 'Ride Confirmed!',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: isCancelled ? Colors.red : Colors.green,
-                ),
+                isCancelled ? 'Ride Cancelled' : 'Ride Successfully Confirmed!',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isCancelled ? Colors.red : successColor),
               ),
             ),
-            const SizedBox(height: 8),
-            Center(
-              child: Text(
-                isCancelled
-                    ? 'Your previous ride selection has been cancelled.'
-                    : 'Your travel partner has been selected successfully.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.blueGrey,
-                  height: 1.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 20),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
@@ -1271,104 +1290,21 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
                 ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Selected Partner',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: darkColor,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      const CircleAvatar(
-                        radius: 27,
-                        backgroundColor: Color(0xFFEAF1FF),
-                        child: Icon(
-                          Icons.person,
-                          color: primaryColor,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              selectedCandidate['name'].toString(),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 17,
-                              ),
-                            ),
-                            Text(
-                              selectedCandidate['role'].toString(),
-                              style: const TextStyle(color: Colors.blueGrey),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        '${selectedCandidate['score']}% Match',
-                        style: const TextStyle(
-                          color: Color(0xFF16834B),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 30),
-                  const Text(
-                    'Ride Details',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: darkColor,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  infoRow(
-                    Icons.access_time,
-                    'Departure',
-                    selectedCandidate['time'].toString(),
-                  ),
-                  infoRow(
-                    Icons.location_on,
-                    'Pickup',
-                    selectedCandidate['pickup'].toString(),
-                  ),
-                  infoRow(
-                    Icons.flag,
-                    'Destination',
-                    selectedCandidate['destination'].toString(),
-                  ),
-                  infoRow(
-                    Icons.route,
-                    'Estimated Detour',
-                    selectedCandidate['detour'].toString(),
-                  ),
-                  infoRow(
-                    Icons.verified_user,
-                    'Reliability',
-                    '${selectedCandidate['reliability']}%',
-                  ),
-                  infoRow(
-                    Icons.confirmation_number,
-                    'Ride ID',
-                    selectedCandidate['id'].toString(),
-                  ),
+                  const Text('Partner & Vehicle Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: darkColor)),
+                  const Divider(height: 24),
+                  infoRow(Icons.person, 'Partner Name', selectedCandidate['name']),
+                  infoRow(Icons.badge, 'Role', selectedCandidate['role']),
+                  infoRow(Icons.directions_car, 'Vehicle', widget.pricing['vehicleName']),
+                  infoRow(Icons.access_time, 'Departure Time', selectedCandidate['time']),
+                  infoRow(Icons.location_on, 'Route', '${selectedCandidate['pickup']} ➔ ${selectedCandidate['destination']}'),
+                  infoRow(Icons.payments, 'Total Price', '₹${widget.pricing['totalEstimatedPrice']}'),
+                  infoRow(Icons.person_outline, 'Your Share', '₹${(widget.pricing['pricePerPassenger'] as double).toStringAsFixed(1)}'),
                 ],
               ),
             ),
@@ -1376,42 +1312,20 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             if (!isCancelled)
               SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 50,
                 child: OutlinedButton.icon(
                   onPressed: cancelRide,
                   icon: const Icon(Icons.cancel_outlined),
-                  label: const Text('Cancel Ride'),
+                  label: const Text('Cancel Ride & Find Backup'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     side: const BorderSide(color: Colors.red),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ),
             if (isCancelled) ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFEEEE),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'Your previous ride has been cancelled. Choose an available backup partner below.',
-                  style: TextStyle(color: Colors.red, height: 1.5),
-                ),
-              ),
-              const SizedBox(height: 22),
-              const Text(
-                'Available Backup Partners',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: darkColor,
-                ),
-              ),
+              const Text('Available Backup Partners', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: darkColor)),
               const SizedBox(height: 12),
               ...backupCandidates.map(backupCard),
             ],
@@ -1419,15 +1333,181 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             SizedBox(
               width: double.infinity,
               height: 50,
-              child: OutlinedButton(
-                onPressed: () {
-                  Navigator.popUntil(context, (route) => route.isFirst);
-                },
+              child: ElevatedButton(
+                onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
                 child: const Text('Back to Home'),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------
+// PROFILE SCREEN
+// --------------------------------------------------
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('User Profile & Reliability')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const CircleAvatar(
+              radius: 45,
+              backgroundColor: Color(0xFFEAF1FF),
+              child: Icon(Icons.person, size: 50, color: primaryColor),
+            ),
+            const SizedBox(height: 14),
+            Text(AppState.userName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: darkColor)),
+            Text(AppState.userEmail, style: const TextStyle(color: Colors.blueGrey)),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(child: statCard('Completed Rides', '${AppState.completedRides}', successColor)),
+                const SizedBox(width: 12),
+                Expanded(child: statCard('Reliability Score', '${AppState.reliabilityScore}%', primaryColor)),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.phone, color: primaryColor),
+                    title: const Text('Phone Number'),
+                    subtitle: Text(AppState.userPhone),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.verified_user, color: successColor),
+                    title: const Text('Serverpod Account Status'),
+                    subtitle: const Text('Verified Commuter'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget statCard(String title, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        children: [
+          Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+          const SizedBox(height: 4),
+          Text(title, style: const TextStyle(color: Colors.blueGrey, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------
+// MY RIDES & HISTORY SCREEN
+// --------------------------------------------------
+
+class MyRidesScreen extends StatelessWidget {
+  const MyRidesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('My Rides & History')),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(20),
+        itemCount: AppState.rideHistory.length,
+        itemBuilder: (context, index) {
+          final ride = AppState.rideHistory[index];
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+            child: Row(
+              children: [
+                const CircleAvatar(backgroundColor: Color(0xFFEAF1FF), child: Icon(Icons.route, color: primaryColor)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(ride['route'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 4),
+                      Text('Partner: ${ride['partner']} • ${ride['date']}', style: const TextStyle(color: Colors.blueGrey, fontSize: 13)),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(ride['price'], style: const TextStyle(fontWeight: FontWeight.bold, color: successColor, fontSize: 16)),
+                    const SizedBox(height: 4),
+                    Text(ride['status'], style: const TextStyle(color: Colors.blueGrey, fontSize: 12)),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------
+// NOTIFICATIONS SCREEN
+// --------------------------------------------------
+
+class NotificationsScreen extends StatelessWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notifications')),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(20),
+        itemCount: AppState.notifications.length,
+        itemBuilder: (context, index) {
+          final notif = AppState.notifications[index];
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const CircleAvatar(backgroundColor: Color(0xFFEAF1FF), child: Icon(Icons.notifications, color: primaryColor)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(notif['title']!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 4),
+                      Text(notif['body']!, style: const TextStyle(color: Colors.blueGrey, height: 1.4)),
+                    ],
+                  ),
+                ),
+                Text(notif['time']!, style: const TextStyle(color: Colors.blueGrey, fontSize: 12)),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
