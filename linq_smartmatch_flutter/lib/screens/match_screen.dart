@@ -259,19 +259,102 @@ class _MatchScreenState extends State<MatchScreen> {
     return parsed;
   }
 
+  Future<_Place?> _resolveTypedPlace(String query) async {
+    final text = query.trim();
+    if (text.isEmpty) return null;
+    final normalized = text.toLowerCase();
+    final local = _places
+        .where(
+          (place) =>
+              place.name.toLowerCase() == normalized ||
+              place.displayName.toLowerCase() == normalized,
+        )
+        .firstOrNull;
+    if (local != null) return local;
+
+    final response = await http
+        .get(
+          Uri.https('photon.komoot.io', '/api/', {
+            'q': text,
+            'limit': '1',
+            'lang': 'en',
+          }),
+          headers: const {'Accept': 'application/json'},
+        )
+        .timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) return null;
+
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final features = body['features'] as List<dynamic>? ?? const [];
+    for (final feature in features) {
+      if (feature is! Map<String, dynamic>) continue;
+      final geometry = feature['geometry'] as Map<String, dynamic>?;
+      final coordinates = geometry?['coordinates'] as List<dynamic>?;
+      final properties = feature['properties'] as Map<String, dynamic>?;
+      if (coordinates == null || coordinates.length < 2 || properties == null) {
+        continue;
+      }
+      final longitude = (coordinates[0] as num).toDouble();
+      final latitude = (coordinates[1] as num).toDouble();
+      final name =
+          (properties['name'] ?? properties['street'] ?? properties['city'])
+              ?.toString()
+              .trim();
+      if (name == null ||
+          name.isEmpty ||
+          !latitude.isFinite ||
+          !longitude.isFinite ||
+          latitude < -90 ||
+          latitude > 90 ||
+          longitude < -180 ||
+          longitude > 180) {
+        continue;
+      }
+      final details = <String>[
+        properties['city']?.toString() ??
+            properties['district']?.toString() ??
+            properties['locality']?.toString() ??
+            '',
+        properties['state']?.toString() ?? '',
+        properties['country']?.toString() ?? '',
+      ].where((part) => part.isNotEmpty).toSet().join(', ');
+      return _Place(
+        name,
+        latitude,
+        longitude,
+        details: details,
+      );
+    }
+    return null;
+  }
+
   Future<void> _createAndMatch() async {
     await _run(() async {
-      final pickupName = _pickupPlace?.displayName ?? _pickupText.trim();
+      var pickupPlace = _pickupPlace;
+      var destinationPlace = _destinationPlace;
+      if (!_useCoordinates) {
+        pickupPlace ??= await _resolveTypedPlace(_pickupText);
+        destinationPlace ??= await _resolveTypedPlace(_destinationText);
+        if (pickupPlace == null || destinationPlace == null) {
+          throw const FormatException(
+            'Could not locate one of the places. Enter a fuller address or '
+            'choose a search result.',
+          );
+        }
+        if (mounted) {
+          setState(() {
+            _pickupPlace = pickupPlace;
+            _pickupText = pickupPlace!.displayName;
+            _destinationPlace = destinationPlace;
+            _destinationText = destinationPlace!.displayName;
+          });
+        }
+      }
+      final pickupName = pickupPlace?.displayName ?? _pickupText.trim();
       final destinationName =
-          _destinationPlace?.displayName ?? _destinationText.trim();
+          destinationPlace?.displayName ?? _destinationText.trim();
       if (pickupName.isEmpty || destinationName.isEmpty) {
         throw const FormatException('Enter both a pickup and destination.');
-      }
-      if (!_useCoordinates &&
-          (_pickupPlace == null || _destinationPlace == null)) {
-        throw const FormatException(
-          'Choose a pickup and destination from the search suggestions.',
-        );
       }
       final draft = RideRequestDraft(
         userName: _nameController.text.trim().isEmpty
@@ -281,19 +364,19 @@ class _MatchScreenState extends State<MatchScreen> {
         destinationName: destinationName,
         pickupLat: _coordinate(
           _pickupLatController,
-          _pickupPlace?.latitude ?? 0,
+          pickupPlace?.latitude ?? 0,
         ),
         pickupLng: _coordinate(
           _pickupLngController,
-          _pickupPlace?.longitude ?? 0,
+          pickupPlace?.longitude ?? 0,
         ),
         destinationLat: _coordinate(
           _destinationLatController,
-          _destinationPlace?.latitude ?? 0,
+          destinationPlace?.latitude ?? 0,
         ),
         destinationLng: _coordinate(
           _destinationLngController,
-          _destinationPlace?.longitude ?? 0,
+          destinationPlace?.longitude ?? 0,
         ),
         departureTime: _departure.toUtc(),
         flexibilityMinutes: _flexibility.round(),
