@@ -262,6 +262,19 @@ class _MatchScreenState extends State<MatchScreen> {
   Future<_Place?> _resolveTypedPlace(String query) async {
     final text = query.trim();
     if (text.isEmpty) return null;
+    final coordinateParts = text.split(RegExp(r'\s*,\s*'));
+    if (coordinateParts.length == 2) {
+      final latitude = double.tryParse(coordinateParts[0]);
+      final longitude = double.tryParse(coordinateParts[1]);
+      if (latitude != null &&
+          longitude != null &&
+          latitude >= -90 &&
+          latitude <= 90 &&
+          longitude >= -180 &&
+          longitude <= 180) {
+        return _Place(text, latitude, longitude);
+      }
+    }
     final normalized = text.toLowerCase();
     final local = _places
         .where(
@@ -324,6 +337,42 @@ class _MatchScreenState extends State<MatchScreen> {
         longitude,
         details: details,
       );
+    }
+
+    // Photon is the primary search provider. Nominatim is a fallback for
+    // manually entered addresses when Photon has no matching result.
+    try {
+      final fallbackResponse = await http
+          .get(
+            Uri.https('nominatim.openstreetmap.org', '/search', {
+              'q': text,
+              'format': 'jsonv2',
+              'limit': '1',
+            }),
+            headers: const {
+              'Accept': 'application/json',
+              'Accept-Language': 'en',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+      if (fallbackResponse.statusCode == 200) {
+        final results = jsonDecode(fallbackResponse.body) as List<dynamic>;
+        if (results.isNotEmpty && results.first is Map<String, dynamic>) {
+          final result = results.first as Map<String, dynamic>;
+          final latitude = double.tryParse('${result['lat']}');
+          final longitude = double.tryParse('${result['lon']}');
+          if (latitude != null && longitude != null) {
+            return _Place(
+              (result['display_name'] ?? text).toString(),
+              latitude,
+              longitude,
+            );
+          }
+        }
+      }
+    } catch (_) {
+      // The caller shows the normal location-not-found message if both
+      // geocoders are unavailable.
     }
     return null;
   }
