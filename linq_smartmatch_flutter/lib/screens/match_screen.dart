@@ -2401,7 +2401,7 @@ class _PlaceSearchFieldState extends State<_PlaceSearchField> {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           labelText: widget.label,
-          hintText: 'Type a place or address',
+          hintText: 'Type a place or address, then press Enter',
           prefixIcon: Icon(widget.icon),
           suffixIcon: _loading
               ? const Padding(
@@ -2422,10 +2422,17 @@ class _PlaceSearchFieldState extends State<_PlaceSearchField> {
                 ),
         ),
         onChanged: _onChanged,
-        onSubmitted: (query) {
+        onSubmitted: (query) async {
+          // Commit the latest text even if the keyboard submitted before the
+          // final onChanged callback reached the parent form.
+          widget.onTextChanged(query);
           _debounce?.cancel();
           if (query.trim().length >= 3) {
-            _search(query.trim(), _searchGeneration);
+            final generation = ++_searchGeneration;
+            await _search(query.trim(), generation);
+            if (mounted && _results.isNotEmpty) {
+              _select(_results.first);
+            }
           }
         },
       ),
