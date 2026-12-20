@@ -328,10 +328,24 @@ class _MatchScreenState extends State<MatchScreen> {
     return null;
   }
 
+  bool _selectionMatchesText(_Place? place, String text) {
+    if (place == null) return false;
+    final normalizedText = text.trim().toLowerCase();
+    return normalizedText == place.name.toLowerCase() ||
+        normalizedText == place.displayName.toLowerCase();
+  }
+
   Future<void> _createAndMatch() async {
     await _run(() async {
-      var pickupPlace = _pickupPlace;
-      var destinationPlace = _destinationPlace;
+      // A visible edit must always win over an older autocomplete selection.
+      // This prevents stale defaults such as Ameerpet/Gachibowli being reused.
+      var pickupPlace = _selectionMatchesText(_pickupPlace, _pickupText)
+          ? _pickupPlace
+          : null;
+      var destinationPlace =
+          _selectionMatchesText(_destinationPlace, _destinationText)
+          ? _destinationPlace
+          : null;
       if (!_useCoordinates) {
         pickupPlace ??= await _resolveTypedPlace(_pickupText);
         destinationPlace ??= await _resolveTypedPlace(_destinationText);
